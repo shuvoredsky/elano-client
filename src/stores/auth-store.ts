@@ -1,6 +1,5 @@
 'use client';
 
-import axios from 'axios';
 import { create } from 'zustand';
 import {
   clearAccessToken,
@@ -59,13 +58,21 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     restorePromise = (async () => {
       try {
-        const res = await axios.post<RefreshPayload>(
-          '/api/auth/refresh',
-          {},
-          { withCredentials: true, timeout: 10_000 }
-        );
-        const token = res.data?.data?.accessToken;
-        const user = res.data?.data?.user;
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!res.ok) {
+          clearAccessToken();
+          set({ status: 'guest', accessToken: null, user: null });
+          return;
+        }
+        const json = (await res.json().catch(() => null)) as RefreshPayload | null;
+        const token = json?.data?.accessToken;
+        const user = json?.data?.user;
 
         if (token && user) {
           setAccessToken(token);

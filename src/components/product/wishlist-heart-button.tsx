@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/api/token-store';
 import { UI_STRINGS } from '@/lib/i18n/strings';
-import { notify } from '@/lib/notify';
 import { useAuthStore } from '@/stores/auth-store';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +28,7 @@ export function WishlistHeartButton({
     if (pendingRef.current) return;
 
     if (authStatus !== 'authenticated') {
+      const { notify } = await import('@/lib/notify');
       notify.info(UI_STRINGS.toasts.signInForWishlist, {
         id: 'diano:wishlist-signin',
         action: {
@@ -58,6 +58,7 @@ export function WishlistHeartButton({
         ...(nextSaved ? { body: JSON.stringify({ variantId }) } : {}),
       });
 
+      const { notify } = await import('@/lib/notify');
       if (!res.ok) {
         setSaved(!nextSaved);
         notify.error(UI_STRINGS.errors.genericErrorDescription, { id: `diano:wl:${variantId}` });
@@ -70,6 +71,7 @@ export function WishlistHeartButton({
       );
     } catch {
       setSaved(!nextSaved);
+      const { notify } = await import('@/lib/notify');
       notify.error(UI_STRINGS.errors.networkOffline, { id: `diano:wl:${variantId}` });
     } finally {
       pendingRef.current = false;

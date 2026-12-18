@@ -4,7 +4,6 @@ import { Loader2, ShoppingBag } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/api/token-store';
 import { UI_STRINGS } from '@/lib/i18n/strings';
-import { notify } from '@/lib/notify';
 
 export interface QuickAddButtonProps {
   variantId: string;
@@ -32,6 +31,7 @@ export function QuickAddButton({ variantId, productName }: QuickAddButtonProps) 
         body: JSON.stringify({ variantId, quantity: 1 }),
       });
 
+      const { notify } = await import('@/lib/notify');
       if (!res.ok) {
         notify.error(UI_STRINGS.toasts.addToCartFailed, { id: `diano:cart:${variantId}` });
         return;
@@ -42,6 +42,7 @@ export function QuickAddButton({ variantId, productName }: QuickAddButtonProps) 
         description: productName,
       });
     } catch {
+      const { notify } = await import('@/lib/notify');
       notify.error(UI_STRINGS.errors.networkOffline, { id: `diano:cart:${variantId}` });
     } finally {
       pendingRef.current = false;
