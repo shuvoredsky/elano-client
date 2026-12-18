@@ -74,10 +74,12 @@ export function CheckoutPageClient() {
   const [selectedAddressId, setSelectedAddressId] = useState<string | 'new' | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
 
   const sessionBootstrappedRef = useRef(false);
   const addressPrefilledRef = useRef(false);
   const submittingRef = useRef(false);
+  const cartSignatureRef = useRef<string | null>(null);
   const idempotencyRef = useRef(new IdempotencyKeyManager());
 
   const form = useZodForm(checkoutFormSchema, {
@@ -106,6 +108,7 @@ export function CheckoutPageClient() {
   const initiatePayment = useInitiatePayment();
 
   const cartHasItems = (cart?.items.length ?? 0) > 0;
+  const cartSignature = `${cart?.items.length ?? 0}:${cart?.totals.subtotal ?? '0'}`;
 
   const initSession = useCallback(async () => {
     setSessionInitError(null);
@@ -117,6 +120,7 @@ export function CheckoutPageClient() {
 
       const created = await createSession.mutateAsync();
       setSession(created);
+      cartSignatureRef.current = cartSignature;
       if (created.deliveryMethod?.code) {
         form.setValue('deliveryMethodCode', created.deliveryMethod.code);
       }
@@ -127,7 +131,55 @@ export function CheckoutPageClient() {
     } catch (err) {
       setSessionInitError(classifyCheckoutError(err).message);
     }
-  }, [createSession, form, validateCart]);
+  }, [cartSignature, createSession, form, validateCart]);
+
+  // Track offline/online state, cross-tab cart updates on tab focus, and bfcache Back from SSLCOMMERZ
+  useEffect(() => {
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => setIsOffline(false);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible' || submittingRef.current || !sessionBootstrappedRef.current) {
+        return;
+      }
+      void refetchCart().then((result) => {
+        const nextCart = result.data;
+        if (!nextCart) return;
+        const nextSig = `${nextCart.items.length}:${nextCart.totals.subtotal}`;
+        if (cartSignatureRef.current && nextSig !== cartSignatureRef.current && nextCart.items.length > 0) {
+          cartSignatureRef.current = nextSig;
+          void initSession();
+          void import('@/lib/notify').then(({ notify }) =>
+            notify.info('Your bag changed in another tab. Checkout summary refreshed.', {
+              id: 'diano:checkout-cart-sync',
+            })
+          );
+        }
+      });
+    };
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      submittingRef.current = false;
+      setIsPlacing(false);
+      void refetchCart();
+      if (sessionBootstrappedRef.current) {
+        void initSession();
+      }
+    };
+
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [initSession, refetchCart]);
 
   // Bootstrap checkout session once when cart loads with items
   useEffect(() => {
@@ -213,17 +265,8 @@ export function CheckoutPageClient() {
     }
   };
 
-  const handleSubmitOrder = async (values: CheckoutFormValues) => {
-    if (!session || submittingRef.current || blockingIssues.length > 0) return;
-
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      const msg = UI_STRINGS.errors.networkOffline;
-      setSubmitError(msg);
-      const { notify } = await import('@/lib/notify');
-      notify.error(msg, { id: 'diano:checkout-offline' });
-      return;
-    }
-
+  const executeOrderSubmit = async (values: CheckoutFormValues) => {
+    if (!session) return;
     submittingRef.current = true;
     setIsPlacing(true);
     setSubmitError(null);
@@ -322,6 +365,16 @@ export function CheckoutPageClient() {
         return;
       }
 
+      if (classified.kind === 'COUPON_ERROR') {
+        idempotencyRef.current.reset();
+        setAppliedCouponCode(null);
+        setSubmitError(classified.message);
+        const { notify } = await import('@/lib/notify');
+        notify.error(classified.message, { id: 'diano:checkout-coupon-submit' });
+        await initSession();
+        return;
+      }
+
       if (classified.kind === 'IDEMPOTENCY_CONFLICT') {
         idempotencyRef.current.reset();
         setSubmitError(classified.message);
@@ -338,6 +391,39 @@ export function CheckoutPageClient() {
       submittingRef.current = false;
       setIsPlacing(false);
     }
+  };
+
+  const handleSubmitOrder = async (values: CheckoutFormValues) => {
+    if (!session || submittingRef.current || blockingIssues.length > 0) return;
+
+    if (isOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      const msg = UI_STRINGS.errors.networkOffline;
+      setSubmitError(msg);
+      const { notify } = await import('@/lib/notify');
+      notify.error(msg, { id: 'diano:checkout-offline' });
+      return;
+    }
+
+    // Cross-tab submit lock via Web Locks API (avoids Web Storage completely)
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      await navigator.locks.request(
+        'diano:checkout-submit',
+        { ifAvailable: true },
+        async (lock) => {
+          if (!lock) {
+            const { notify } = await import('@/lib/notify');
+            notify.info('Your order is already being placed in another tab.', {
+              id: 'diano:checkout-tab-lock',
+            });
+            return;
+          }
+          await executeOrderSubmit(values);
+        }
+      );
+      return;
+    }
+
+    await executeOrderSubmit(values);
   };
 
   const shippingOptions = useMemo(() => shippingQuery.data ?? [], [shippingQuery.data]);
@@ -668,10 +754,19 @@ export function CheckoutPageClient() {
             />
           </section>
 
+          {isOffline ? (
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs font-medium text-destructive"
+            >
+              {UI_STRINGS.errors.networkOffline}
+            </div>
+          ) : null}
+
           <SubmitButton
             size="lg"
             pending={isPlacing}
-            disabled={isRecalculating || isPlacing || blockingIssues.length > 0}
+            disabled={isOffline || isRecalculating || isPlacing || blockingIssues.length > 0}
             pendingLabel={
               watchedPayment === 'SSLCOMMERZ'
                 ? 'Redirecting to SSLCOMMERZ...'
