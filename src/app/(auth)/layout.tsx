@@ -2,14 +2,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getSiteConfig } from '@/features/shell/api';
 import { ThemeToggle } from '@/components/common/theme-toggle';
-import { Providers } from '@/lib/query/providers';
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const siteConfig = await getSiteConfig();
 
   return (
-    <Providers>
-      <div className="grid min-h-screen grid-cols-1 bg-background text-foreground lg:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-1 bg-background text-foreground lg:grid-cols-2">
         {/* Left editorial warm sand panel (desktop only) */}
         <div className="hidden flex-col justify-between border-r border-border bg-surface p-12 lg:flex">
           <Link
@@ -53,6 +51,5 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
           </main>
         </div>
       </div>
-    </Providers>
   );
 }
