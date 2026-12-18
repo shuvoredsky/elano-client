@@ -6,6 +6,7 @@ import { Container } from '@/components/common/container';
 import { ProductGridSkeleton } from '@/components/product/product-grid';
 import { getProductDetailBySlug, getProductReviewsServer } from '@/features/catalog/api';
 import { findCategoryTrailById } from '@/features/catalog/search-params';
+import { LazyReviewsSection } from '@/features/product/components/lazy-reviews-section';
 import { ProductDetailsSection } from '@/features/product/components/product-details-section';
 import { ProductInteractiveShell } from '@/features/product/components/product-interactive-shell';
 import { RelatedProductsSection } from '@/features/product/components/related-products-section';
@@ -82,6 +83,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         >
           <RelatedProductsSection slug={product.slug} categoryHref={lastCategoryHref} />
         </Suspense>
+        <LazyReviewsSection slug={product.slug} initialData={reviewsPage} />
       </Container>
     </article>
   );
