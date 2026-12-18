@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Cormorant_Garamond, Hind_Siliguri, Plus_Jakarta_Sans } from 'next/font/google';
 import { ThemeProvider } from '@/components/common/theme-provider';
 import { LazyToaster } from '@/components/common/lazy-toaster';
+import { SessionBootstrap } from '@/features/auth/components/session-bootstrap';
 import { getPublicConfig } from '@/lib/config';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import { Providers } from '@/lib/query/providers';
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeProvider>
           <Providers>
+            <SessionBootstrap />
             <a
               href="#main-content"
               className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"

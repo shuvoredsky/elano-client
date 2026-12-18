@@ -24,6 +24,7 @@ const ALLOWED_POST_ACTIONS = new Set([
 const ALLOWED_GET_ACTIONS = new Set(['me', 'login-history']);
 
 const ALLOWED_AUTH_COOKIES = new Set([REFRESH_COOKIE_NAME]);
+const SESSION_HINT_COOKIE = 'diano_has_session';
 
 function stripRefreshTokenField(payload: unknown): unknown {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -159,6 +160,33 @@ async function handleAuthRequest(
 
     for (const sc of getUpstreamSetCookies(upstream)) {
       relayCookieToResponse(res, sc, ALLOWED_AUTH_COOKIES, '/api/auth');
+    }
+
+    const isProd = process.env.NODE_ENV === 'production';
+    if (
+      upstream.ok &&
+      (action === 'login' || action === 'register' || action === 'refresh')
+    ) {
+      res.cookies.set(SESSION_HINT_COOKIE, '1', {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 7 * 24 * 60 * 60,
+      });
+    } else if (
+      action === 'logout' ||
+      action === 'logout-all' ||
+      (action === 'change-password' && upstream.ok) ||
+      (action === 'refresh' && !upstream.ok)
+    ) {
+      res.cookies.set(SESSION_HINT_COOKIE, '', {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 0,
+      });
     }
 
     return res;
