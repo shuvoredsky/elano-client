@@ -1,7 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/api-error';
 import { mapApiErrorToUserMessage, reportError } from '@/lib/errors';
-import { notify } from '@/lib/notify';
 
 export interface QueryMeta {
   silent?: boolean;
@@ -19,7 +18,8 @@ export function createQueryClient(): QueryClient {
         const meta = mutation.options.meta as QueryMeta | undefined;
         reportError(error, { scope: 'mutation' });
         if (!meta?.silent) {
-          notify.error(mapApiErrorToUserMessage(error));
+          const msg = mapApiErrorToUserMessage(error);
+          void import('@/lib/notify').then(({ notify }) => notify.error(msg));
         }
       },
     }),

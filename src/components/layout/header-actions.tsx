@@ -6,6 +6,7 @@ import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { CategoryNodeDto } from '@/features/shell/types';
 import { ThemeToggle } from '@/components/common/theme-toggle';
+import { useCart } from '@/features/cart/hooks';
 import { getAccessToken } from '@/lib/api/token-store';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import { useAuthStore } from '@/stores/auth-store';
@@ -16,17 +17,10 @@ const MobileDrawer = dynamic(
   { ssr: false }
 );
 
-interface CartSummaryPayload {
-  success?: boolean;
-  data?: {
-    totals?: { totalItems?: number };
-    items?: unknown[];
-  };
-}
-
 interface WishlistSummaryPayload {
   success?: boolean;
   data?: {
+    wishlist?: { totalItems?: number; items?: unknown[] };
     items?: unknown[];
     total?: number;
   };
@@ -64,32 +58,10 @@ export function HeaderMobileTrigger({ storeName, categories }: HeaderMobileTrigg
 
 export function HeaderActions() {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [cartCount, setCartCount] = useState<number | null>(null);
   const [wishlistCount, setWishlistCount] = useState<number | null>(null);
   const authStatus = useAuthStore((s) => s.status);
-
-  useEffect(() => {
-    let active = true;
-    const token = getAccessToken();
-    fetch('/api/proxy/cart', {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    })
-      .then((res) => (res.ok ? (res.json() as Promise<CartSummaryPayload>) : null))
-      .then((json) => {
-        if (!active || !json) return;
-        const count =
-          json.data?.totals?.totalItems ??
-          (Array.isArray(json.data?.items) ? json.data.items.length : null);
-        if (typeof count === 'number') setCartCount(count);
-      })
-      .catch(() => {
-        // Keep badge hidden on failure
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: cart } = useCart();
+  const cartCount = cart?.totals.totalItems ?? null;
 
   useEffect(() => {
     if (authStatus !== 'authenticated') return;

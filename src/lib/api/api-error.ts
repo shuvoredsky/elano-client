@@ -11,6 +11,7 @@ export interface ApiErrorOptions {
   code?: string;
   fieldErrors?: ApiFieldError[];
   isNetworkError?: boolean;
+  details?: unknown;
 }
 
 export class ApiError extends Error {
@@ -18,6 +19,7 @@ export class ApiError extends Error {
   readonly code?: string;
   readonly fieldErrors: ApiFieldError[];
   readonly isNetworkError: boolean;
+  readonly details?: unknown;
 
   constructor(options: ApiErrorOptions) {
     super(options.message);
@@ -26,6 +28,7 @@ export class ApiError extends Error {
     this.code = options.code;
     this.fieldErrors = options.fieldErrors ?? [];
     this.isNetworkError = options.isNetworkError ?? false;
+    this.details = options.details;
   }
 }
 

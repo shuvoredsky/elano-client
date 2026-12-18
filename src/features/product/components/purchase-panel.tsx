@@ -8,6 +8,7 @@ import { RatingStars } from '@/components/common/rating-stars';
 import { WishlistHeartButton } from '@/components/product/wishlist-heart-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useAddToCart } from '@/features/cart/hooks';
 import type { ProductDetailDto, ProductVariantDto, ReviewsSummaryDto } from '@/features/catalog/types';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import { formatBDT } from '@/lib/money';
@@ -63,6 +64,7 @@ export function PurchasePanel({
   const [quantity, setQuantity] = useState(1);
   const [attrError, setAttrError] = useState<{ key: string; message: string } | null>(null);
   const [pendingAction, setPendingAction] = useState<'cart' | 'buy' | null>(null);
+  const addToCart = useAddToCart();
   const groupRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const activeVariants = useMemo(
@@ -136,38 +138,19 @@ export function PurchasePanel({
     return resolvedVariant;
   };
 
-  const addItemToCart = async (variant: ProductVariantDto): Promise<boolean> => {
-    try {
-      const res = await fetch('/api/proxy/cart/items', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ variantId: variant.id, quantity }),
-      });
-      const { notify } = await import('@/lib/notify');
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        notify.error(body?.message || UI_STRINGS.toasts.addToCartFailed, {
-          id: `pdp-cart-${variant.id}`,
-        });
-        return false;
-      }
-      window.dispatchEvent(new CustomEvent('diano:cart-updated'));
-      notify.success(UI_STRINGS.toasts.addedToCart, { id: `pdp-cart-${variant.id}` });
-      return true;
-    } catch {
-      const { notify } = await import('@/lib/notify');
-      notify.error(UI_STRINGS.toasts.addToCartFailed, { id: `pdp-cart-${variant.id}` });
-      return false;
-    }
-  };
-
   const handleAddToCart = async () => {
     const variant = validateSelection();
     if (!variant || pendingAction) return;
     setPendingAction('cart');
     try {
-      await addItemToCart(variant);
+      await addToCart.mutateAsync({
+        variantId: variant.id,
+        quantity,
+        productName: product.name,
+        openDrawer: true,
+      });
+    } catch {
+      // Handled by useAddToCart onError toast
     } finally {
       setPendingAction(null);
     }
@@ -178,10 +161,15 @@ export function PurchasePanel({
     if (!variant || pendingAction) return;
     setPendingAction('buy');
     try {
-      const ok = await addItemToCart(variant);
-      if (ok) {
-        router.push('/checkout');
-      }
+      await addToCart.mutateAsync({
+        variantId: variant.id,
+        quantity,
+        productName: product.name,
+        openDrawer: false,
+      });
+      router.push('/checkout');
+    } catch {
+      // Handled by useAddToCart onError toast
     } finally {
       setPendingAction(null);
     }
