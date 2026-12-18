@@ -17,6 +17,11 @@ const MobileDrawer = dynamic(
   { ssr: false }
 );
 
+const LazyMiniCartDrawer = dynamic(
+  () => import('@/features/cart/components/mini-cart-drawer').then((m) => m.MiniCartDrawer),
+  { ssr: false }
+);
+
 interface WishlistSummaryPayload {
   success?: boolean;
   data?: {
@@ -59,9 +64,18 @@ export function HeaderMobileTrigger({ storeName, categories }: HeaderMobileTrigg
 export function HeaderActions() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [wishlistCount, setWishlistCount] = useState<number | null>(null);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const authStatus = useAuthStore((s) => s.status);
+  const miniCartOpen = useUiStore((s) => s.miniCartOpen);
+  const openMiniCart = useUiStore((s) => s.openMiniCart);
   const { data: cart } = useCart();
   const cartCount = cart?.totals.totalItems ?? null;
+
+  const shouldRenderDrawer = drawerMounted || miniCartOpen;
+
+  const prefetchMiniCart = () => {
+    void import('@/features/cart/components/mini-cart-drawer');
+  };
 
   useEffect(() => {
     if (authStatus !== 'authenticated') return;
@@ -138,7 +152,7 @@ export function HeaderActions() {
       </Link>
 
       <Link
-        href="/account/wishlist"
+        href="/wishlist"
         aria-label={UI_STRINGS.header.wishlist}
         className="relative hidden h-9 w-9 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground sm:inline-flex"
       >
@@ -150,10 +164,20 @@ export function HeaderActions() {
         ) : null}
       </Link>
 
-      <Link
-        href="/cart"
-        aria-label={UI_STRINGS.header.cart}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
+      <button
+        type="button"
+        onClick={() => {
+          setDrawerMounted(true);
+          openMiniCart();
+        }}
+        onMouseEnter={prefetchMiniCart}
+        onFocus={prefetchMiniCart}
+        aria-label={
+          cartCount && cartCount > 0
+            ? `${UI_STRINGS.header.cart} (${cartCount})`
+            : UI_STRINGS.header.cart
+        }
+        className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
       >
         <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
         {cartCount !== null && cartCount > 0 ? (
@@ -161,7 +185,9 @@ export function HeaderActions() {
             {cartCount > 99 ? '99+' : cartCount}
           </span>
         ) : null}
-      </Link>
+      </button>
+
+      {shouldRenderDrawer ? <LazyMiniCartDrawer /> : null}
     </div>
   );
 }
