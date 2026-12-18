@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api/api-error';
+import { ApiError } from '@/lib/api/api-error-class';
 import { getAccessToken } from '@/lib/api/token-store';
 import { parseWishlistResponse } from './schemas';
 import type { WishlistDto } from './types';

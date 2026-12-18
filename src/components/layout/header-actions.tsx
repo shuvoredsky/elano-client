@@ -123,7 +123,10 @@ export function HeaderActions() {
       >
         <Heart className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
         {authStatus === 'authenticated' && wishlistCount !== null && wishlistCount > 0 ? (
-          <span className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums">
+          <span
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums"
+          >
             {wishlistCount > 99 ? '99+' : wishlistCount}
           </span>
         ) : null}
@@ -146,7 +149,10 @@ export function HeaderActions() {
       >
         <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
         {cartCount !== null && cartCount > 0 ? (
-          <span className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums">
+          <span
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums"
+          >
             {cartCount > 99 ? '99+' : cartCount}
           </span>
         ) : null}

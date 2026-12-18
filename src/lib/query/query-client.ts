@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/lib/api/api-error';
+import { ApiError } from '@/lib/api/api-error-class';
 import { mapApiErrorToUserMessage, reportError } from '@/lib/errors';
 
 export interface QueryMeta {

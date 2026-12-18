@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/lib/api/api-error';
+import { ApiError } from '@/lib/api/api-error-class';
 import { mapApiErrorToUserMessage } from '@/lib/errors';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import { useUiStore } from '@/stores/ui-store';
