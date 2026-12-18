@@ -1,18 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SafeImage } from '@/components/common/safe-image';
 import type { ProductImageDto } from '@/features/catalog/types';
 import { cn } from '@/lib/utils';
-
-const LazyGalleryCarousel = dynamic(
-  () => import('./gallery-carousel').then((m) => m.GalleryCarousel),
-  {
-    ssr: false,
-    loading: () => <div className="aspect-[3/4] w-full animate-pulse rounded-md bg-surface" />,
-  }
-);
 
 export interface ProductGalleryProps {
   images: ProductImageDto[];
@@ -71,6 +63,8 @@ export function ProductGallery({
     );
   }
 
+  const activeImage = images[activeIndex] ?? images[0]!;
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
@@ -118,12 +112,34 @@ export function ProductGallery({
         })}
       </div>
 
-      <div className="min-w-0 flex-1">
-        <LazyGalleryCarousel
-          images={images}
-          activeIndex={activeIndex}
-          onIndexChange={setActiveIndex}
-        />
+      <div className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-surface">
+        <div className="relative aspect-[3/4] w-full">
+          <SafeImage
+            src={activeImage.url}
+            alt={activeImage.altText || productName}
+            fill
+            priority={activeIndex === 0}
+            sizes="(max-width: 1024px) 100vw, 52vw"
+            className="object-cover"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveIndex((prev) => (prev - 1 + images.length) % images.length)}
+          aria-label="Previous image"
+          className="absolute top-1/2 left-3 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
+        >
+          <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveIndex((prev) => (prev + 1) % images.length)}
+          aria-label="Next image"
+          className="absolute top-1/2 right-3 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
+        >
+          <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

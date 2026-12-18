@@ -218,17 +218,13 @@ export function PurchasePanel({
             </a>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="pt-1">
             <PriceBlock
               price={displayPrice}
               compareAtPrice={displayCompareAt}
+              discountLabel={product.discountLabel}
               size="lg"
             />
-            {product.discountLabel ? (
-              <Badge variant="secondary" className="text-xs">
-                {product.discountLabel}
-              </Badge>
-            ) : null}
           </div>
 
           {resolvedVariant?.sku ? (
