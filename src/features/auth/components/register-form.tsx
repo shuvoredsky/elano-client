@@ -40,12 +40,24 @@ export function RegisterForm() {
     },
   });
 
-  // Redirect already-authenticated visitors unless they just completed registration here
+  // Redirect already-authenticated visitors unless they initiated registration on this page
   useEffect(() => {
-    if (status === 'authenticated' && !registeredEmail) {
+    if (
+      status === 'authenticated' &&
+      !registeredEmail &&
+      !registerMutation.isPending &&
+      !registerMutation.isSuccess
+    ) {
       router.replace(destination);
     }
-  }, [status, registeredEmail, destination, router]);
+  }, [
+    status,
+    registeredEmail,
+    registerMutation.isPending,
+    registerMutation.isSuccess,
+    destination,
+    router,
+  ]);
 
   const handleSubmit = async (values: RegisterValues) => {
     setServerError(null);

@@ -146,11 +146,22 @@ async function handleProxyRequest(
     }
   }
 
-  // Prepare request body (with 1 MB limit & server-side guestSecretToken injection on POST /orders)
+  // Prepare request body (with 1 MB limit & server-side token injection on POST /orders and POST /cart/merge)
   let body: BodyInit | undefined;
   const isOrdersPost = method === 'POST' && segments.length === 1 && segments[0] === 'orders';
+  const isCartMergePost =
+    method === 'POST' && segments.length === 2 && segments[0] === 'cart' && segments[1] === 'merge';
 
-  if (method !== 'GET') {
+  if (isCartMergePost) {
+    if (!cartCookie) {
+      return NextResponse.json(
+        { success: true, data: null },
+        { status: 200, headers: { 'Cache-Control': 'private, no-store' } }
+      );
+    }
+    body = JSON.stringify({ guestToken: cartCookie });
+    forwardHeaders.set('Content-Type', 'application/json');
+  } else if (method !== 'GET') {
     const contentType = req.headers.get('content-type') ?? '';
     const buf = await req.arrayBuffer();
     if (buf.byteLength > MAX_BFF_BODY_BYTES) {

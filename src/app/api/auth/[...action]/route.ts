@@ -103,11 +103,6 @@ async function handleAuthRequest(
     forwardHeaders.set('User-Agent', userAgent);
   }
 
-  const origin = req.headers.get('origin') ?? process.env.NEXT_PUBLIC_SITE_URL ?? req.nextUrl.origin;
-  if (origin && !hasCrlf(origin)) {
-    forwardHeaders.set('Origin', origin);
-  }
-
   const refreshCookie = req.cookies.get(REFRESH_COOKIE_NAME)?.value;
   if (refreshCookie) {
     forwardHeaders.set('Cookie', `${REFRESH_COOKIE_NAME}=${refreshCookie}`);
@@ -134,7 +129,7 @@ async function handleAuthRequest(
       headers: forwardHeaders,
       ...(bodyText !== undefined ? { body: bodyText } : {}),
       cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(25_000),
     });
 
     const contentType = upstream.headers.get('content-type') ?? '';

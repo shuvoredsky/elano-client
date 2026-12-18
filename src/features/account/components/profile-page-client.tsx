@@ -31,15 +31,17 @@ export function ProfilePageClient() {
     },
   });
 
+  const { reset } = form;
+
   useEffect(() => {
     if (!profile) return;
-    form.reset({
+    reset({
       name: profile.name ?? '',
       phone: profile.phone ?? '',
       gender: profile.gender ?? '',
       dateOfBirth: toDateInputValue(profile.dateOfBirth),
     });
-  }, [profile, form]);
+  }, [profile, reset]);
 
   if (isLoading) {
     return (

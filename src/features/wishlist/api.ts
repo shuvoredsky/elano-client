@@ -51,7 +51,7 @@ async function wishlistRequest(path: string, init: RequestInit): Promise<Wishlis
 }
 
 export function fetchWishlist(): Promise<WishlistDto> {
-  return wishlistRequest('/wishlist/items', { method: 'GET' });
+  return wishlistRequest('/wishlist', { method: 'GET' });
 }
 
 export function addWishlistItem(variantId: string): Promise<WishlistDto> {

@@ -142,7 +142,7 @@ export function HeaderActions() {
         onFocus={prefetchMiniCart}
         aria-label={
           cartCount && cartCount > 0
-            ? `${UI_STRINGS.header.cart} (${cartCount})`
+            ? `${UI_STRINGS.header.cart} ${cartCount}`
             : UI_STRINGS.header.cart
         }
         className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"

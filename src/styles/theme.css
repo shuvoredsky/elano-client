@@ -91,10 +91,10 @@
   --success-foreground: #0f1a14;
   --warning: #e09f3e;
   --warning-foreground: #1c1408;
-  --destructive: #f06a5f;
-  --destructive-foreground: #1f0a08;
-  --danger: #f06a5f;
-  --danger-foreground: #1f0a08;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --danger: #b91c1c;
+  --danger-foreground: #ffffff;
 
   /* Borders & Focus Ring */
   --border: #332c26;
