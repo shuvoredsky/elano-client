@@ -146,11 +146,13 @@ async function handleProxyRequest(
     }
   }
 
-  // Prepare request body (with 1 MB limit & server-side token injection on POST /orders and POST /cart/merge)
+  // Prepare request body (with 1 MB limit & server-side token injection on POST /orders, /cart/merge, /payments/initiate)
   let body: BodyInit | undefined;
   const isOrdersPost = method === 'POST' && segments.length === 1 && segments[0] === 'orders';
   const isCartMergePost =
     method === 'POST' && segments.length === 2 && segments[0] === 'cart' && segments[1] === 'merge';
+  const isPaymentInitiatePost =
+    method === 'POST' && segments.length === 2 && segments[0] === 'payments' && segments[1] === 'initiate';
 
   if (isCartMergePost) {
     if (!cartCookie) {
@@ -178,6 +180,23 @@ async function handleProxyRequest(
         delete parsed.guestSecretToken;
         if (checkoutSecret) {
           parsed.guestSecretToken = checkoutSecret;
+        }
+        body = JSON.stringify(parsed);
+        forwardHeaders.set('Content-Type', 'application/json');
+      } catch {
+        return NextResponse.json(
+          { success: false, message: 'Invalid JSON request body' },
+          { status: 400, headers: { 'Cache-Control': 'private, no-store' } }
+        );
+      }
+    } else if (isPaymentInitiatePost && contentType.includes('application/json') && buf.byteLength > 0) {
+      try {
+        const parsed = JSON.parse(Buffer.from(buf).toString('utf8')) as Record<string, unknown>;
+        // Strip any client-spoofed guestToken and inject strictly from HttpOnly cookie
+        delete parsed.guestToken;
+        const guestToken = checkoutSecret || cartCookie;
+        if (guestToken) {
+          parsed.guestToken = guestToken;
         }
         body = JSON.stringify(parsed);
         forwardHeaders.set('Content-Type', 'application/json');
