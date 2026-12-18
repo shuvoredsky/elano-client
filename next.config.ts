@@ -64,6 +64,7 @@ const nextConfig: NextConfig = {
 
     const privateRoutes = [
       '/cart',
+      '/wishlist',
       '/checkout',
       '/checkout/:path*',
       '/account',
