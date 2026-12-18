@@ -1,8 +1,28 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/api-error';
+import { mapApiErrorToUserMessage, reportError } from '@/lib/errors';
+import { notify } from '@/lib/notify';
+
+export interface QueryMeta {
+  silent?: boolean;
+}
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        reportError(error, { scope: `query:${String(query.queryKey[0] ?? 'unknown')}` });
+      },
+    }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, mutation) => {
+        const meta = mutation.options.meta as QueryMeta | undefined;
+        reportError(error, { scope: 'mutation' });
+        if (!meta?.silent) {
+          notify.error(mapApiErrorToUserMessage(error));
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,

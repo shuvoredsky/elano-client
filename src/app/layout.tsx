@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Cormorant_Garamond, Hind_Siliguri, Plus_Jakarta_Sans } from 'next/font/google';
 import { ThemeProvider } from '@/components/common/theme-provider';
+import { LazyToaster } from '@/components/common/lazy-toaster';
 import { getPublicConfig } from '@/lib/config';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import './globals.css';
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {UI_STRINGS.accessibility.skipToContent}
           </a>
           {children}
+          <LazyToaster />
         </ThemeProvider>
       </body>
     </html>
