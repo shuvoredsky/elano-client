@@ -8,9 +8,9 @@ import type { CatalogFilterState, ProductListResult } from '../types';
 import { hasActiveFilters, serializeCatalogUrl } from '../url-state';
 import { ActiveFilterChips } from './active-filter-chips';
 import { CategoryFilter } from './category-filter';
+import { LazyPriceFilterForm } from './lazy-price-filter-form';
 import { ListingEmptyState } from './listing-empty-state';
 import { Pagination } from './pagination';
-import { PriceFilterForm } from './price-filter-form';
 import { ProductToolbar } from './product-toolbar';
 
 export interface CatalogListingViewProps {
@@ -45,7 +45,7 @@ export function CatalogListingView({
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr] lg:gap-10">
       <aside className="hidden lg:block" aria-label={UI_STRINGS.catalog.filters}>
         <div className="sticky top-24 space-y-6">
-          <PriceFilterForm basePath={basePath} state={state} />
+          <LazyPriceFilterForm basePath={basePath} state={state} />
           {categories.length > 0 ? (
             <>
               <Separator />
