@@ -69,10 +69,10 @@ export function MobileBottomNav() {
         </li>
         <li>
           <Link
-            href="/account/wishlist"
+            href="/wishlist"
             className={cn(
               'flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
-              isActive('/account/wishlist') ? 'text-foreground' : 'text-muted-foreground'
+              isActive('/wishlist') ? 'text-foreground' : 'text-muted-foreground'
             )}
           >
             <Heart className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />

@@ -3,11 +3,11 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { CategoryNodeDto } from '@/features/shell/types';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { useCart } from '@/features/cart/hooks';
-import { getAccessToken } from '@/lib/api/token-store';
+import { useWishlist } from '@/features/wishlist/hooks';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import { useAuthStore } from '@/stores/auth-store';
 import { useUiStore } from '@/stores/ui-store';
@@ -21,15 +21,6 @@ const LazyMiniCartDrawer = dynamic(
   () => import('@/features/cart/components/mini-cart-drawer').then((m) => m.MiniCartDrawer),
   { ssr: false }
 );
-
-interface WishlistSummaryPayload {
-  success?: boolean;
-  data?: {
-    wishlist?: { totalItems?: number; items?: unknown[] };
-    items?: unknown[];
-    total?: number;
-  };
-}
 
 export interface HeaderMobileTriggerProps {
   storeName: string;
@@ -63,46 +54,20 @@ export function HeaderMobileTrigger({ storeName, categories }: HeaderMobileTrigg
 
 export function HeaderActions() {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [wishlistCount, setWishlistCount] = useState<number | null>(null);
   const [drawerMounted, setDrawerMounted] = useState(false);
   const authStatus = useAuthStore((s) => s.status);
   const miniCartOpen = useUiStore((s) => s.miniCartOpen);
   const openMiniCart = useUiStore((s) => s.openMiniCart);
   const { data: cart } = useCart();
+  const { data: wishlist } = useWishlist();
   const cartCount = cart?.totals.totalItems ?? null;
+  const wishlistCount = authStatus === 'authenticated' ? (wishlist?.totalItems ?? null) : null;
 
   const shouldRenderDrawer = drawerMounted || miniCartOpen;
 
   const prefetchMiniCart = () => {
     void import('@/features/cart/components/mini-cart-drawer');
   };
-
-  useEffect(() => {
-    if (authStatus !== 'authenticated') return;
-    let active = true;
-    const token = getAccessToken();
-    fetch('/api/proxy/wishlist/items', {
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    })
-      .then((res) => (res.ok ? (res.json() as Promise<WishlistSummaryPayload>) : null))
-      .then((json) => {
-        if (!active || !json) return;
-        const count =
-          typeof json.data?.total === 'number'
-            ? json.data.total
-            : Array.isArray(json.data?.items)
-              ? json.data.items.length
-              : null;
-        if (typeof count === 'number') setWishlistCount(count);
-      })
-      .catch(() => {
-        // Keep badge hidden
-      });
-    return () => {
-      active = false;
-    };
-  }, [authStatus]);
 
   return (
     <div className="flex items-center gap-1 sm:gap-2">
