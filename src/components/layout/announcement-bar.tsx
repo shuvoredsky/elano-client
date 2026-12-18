@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { AnnouncementBannerDto } from '@/features/shell/types';
 import { UI_STRINGS } from '@/lib/i18n/strings';
-import { safeHref } from '@/lib/security';
+import { safeHref } from '@/lib/security/url';
 
 export interface AnnouncementBarProps {
   announcements: AnnouncementBannerDto[];

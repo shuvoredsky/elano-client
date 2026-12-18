@@ -3,7 +3,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import type { CategoryNodeDto, PublicPageNavDto, SiteConfigDto } from '@/features/shell/types';
 import { Container } from '@/components/common/container';
 import { UI_STRINGS } from '@/lib/i18n/strings';
-import { safeHref } from '@/lib/security';
+import { safeHref } from '@/lib/security/url';
 
 export interface FooterProps {
   siteConfig: SiteConfigDto;

@@ -30,6 +30,14 @@ if (!isProd) {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  turbopack: {
+    rules: {
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
+      },
+    },
+  },
   experimental: {
     optimizePackageImports: ['lucide-react', 'date-fns'],
   },

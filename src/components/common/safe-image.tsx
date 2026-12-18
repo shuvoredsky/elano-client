@@ -2,7 +2,7 @@
 
 import Image, { type ImageProps } from 'next/image';
 import { useState } from 'react';
-import { safeImageSrc } from '@/lib/security';
+import { safeImageSrc } from '@/lib/security/url';
 import { cn } from '@/lib/utils';
 
 export interface SafeImageProps extends Omit<ImageProps, 'src' | 'alt'> {

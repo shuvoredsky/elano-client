@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { getPublicConfig } from '@/lib/config';
 import { getServerConfig } from '@/lib/server-config';
 import { serverFetch } from '@/lib/api/server-fetch';
-import { isSafeUrl } from '@/lib/security';
+import { isSafeUrl } from '@/lib/security/url';
 import { buildCategoryNavTree, type RawCategoryItem } from './category-tree';
 import type {
   AnnouncementBannerDto,

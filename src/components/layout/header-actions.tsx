@@ -6,7 +6,7 @@ import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { CategoryNodeDto } from '@/features/shell/types';
 import { ThemeToggle } from '@/components/common/theme-toggle';
-import { apiClient } from '@/lib/api/client';
+import { getAccessToken } from '@/lib/api/token-store';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 import { useAuthStore } from '@/stores/auth-store';
 import { useUiStore } from '@/stores/ui-store';
@@ -70,13 +70,17 @@ export function HeaderActions() {
 
   useEffect(() => {
     let active = true;
-    apiClient
-      .get<CartSummaryPayload>('/cart')
-      .then((res) => {
-        if (!active) return;
+    const token = getAccessToken();
+    fetch('/api/proxy/cart', {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<CartSummaryPayload>) : null))
+      .then((json) => {
+        if (!active || !json) return;
         const count =
-          res.data?.data?.totals?.totalItems ??
-          (Array.isArray(res.data?.data?.items) ? res.data.data.items.length : null);
+          json.data?.totals?.totalItems ??
+          (Array.isArray(json.data?.items) ? json.data.items.length : null);
         if (typeof count === 'number') setCartCount(count);
       })
       .catch(() => {
@@ -90,15 +94,19 @@ export function HeaderActions() {
   useEffect(() => {
     if (authStatus !== 'authenticated') return;
     let active = true;
-    apiClient
-      .get<WishlistSummaryPayload>('/wishlist/items')
-      .then((res) => {
-        if (!active) return;
+    const token = getAccessToken();
+    fetch('/api/proxy/wishlist/items', {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<WishlistSummaryPayload>) : null))
+      .then((json) => {
+        if (!active || !json) return;
         const count =
-          typeof res.data?.data?.total === 'number'
-            ? res.data.data.total
-            : Array.isArray(res.data?.data?.items)
-              ? res.data.data.items.length
+          typeof json.data?.total === 'number'
+            ? json.data.total
+            : Array.isArray(json.data?.items)
+              ? json.data.items.length
               : null;
         if (typeof count === 'number') setWishlistCount(count);
       })
