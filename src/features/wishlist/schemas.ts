@@ -1,9 +1,8 @@
-import { z } from 'zod';
 import { isSafeUrl } from '@/lib/security/url';
-import type { WishlistDto } from './types';
+import type { WishlistDto, WishlistItemDto } from './types';
 
-function normalizeClientMediaUrl(raw: string | null | undefined): string | null {
-  if (!raw || typeof raw !== 'string') return null;
+function normalizeClientMediaUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (trimmed.startsWith('/uploads/')) {
@@ -15,33 +14,44 @@ function normalizeClientMediaUrl(raw: string | null | undefined): string | null 
   return isSafeUrl(trimmed) ? trimmed : null;
 }
 
-const nullableMoneySchema = z
-  .union([z.string(), z.number()])
-  .nullable()
-  .optional()
-  .transform((v) => (v === null || v === undefined ? null : String(v)));
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null;
+}
 
-export const wishlistItemSchema = z.object({
-  id: z.string(),
-  productId: z.string(),
-  variantId: z.string().nullable().optional().default(null),
-  productName: z.string().optional().default('Product'),
-  variantName: z.string().nullable().optional().default(null),
-  sku: z.string().nullable().optional().default(null),
-  price: nullableMoneySchema,
-  compareAtPrice: nullableMoneySchema,
-  thumbnailUrl: z.string().nullable().optional().default(null),
-  inventoryType: z.string().optional().default('READY_STOCK'),
-  isAvailable: z.boolean().optional().default(true),
-  createdAt: z.string().optional().default(''),
-});
+function asNullableMoney(v: unknown): string | null {
+  if (typeof v === 'string' && v.trim().length > 0) return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+}
 
-export const wishlistPayloadSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  totalItems: z.number().int().min(0),
-  items: z.array(wishlistItemSchema).default([]),
-});
+function asString(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback;
+}
+
+function parseWishlistItem(raw: unknown): WishlistItemDto | null {
+  const rec = asRecord(raw);
+  if (!rec) return null;
+  const id = asString(rec.id);
+  const productId = asString(rec.productId);
+  if (!id || !productId) return null;
+
+  return {
+    id,
+    productId,
+    variantId: typeof rec.variantId === 'string' ? rec.variantId : null,
+    productName: asString(rec.productName, 'Product'),
+    variantName: typeof rec.variantName === 'string' ? rec.variantName : null,
+    sku: typeof rec.sku === 'string' ? rec.sku : null,
+    price: asNullableMoney(rec.price),
+    compareAtPrice: asNullableMoney(rec.compareAtPrice),
+    thumbnailUrl: normalizeClientMediaUrl(rec.thumbnailUrl),
+    inventoryType: asString(rec.inventoryType, 'READY_STOCK'),
+    isAvailable: typeof rec.isAvailable === 'boolean' ? rec.isAvailable : true,
+    createdAt: asString(rec.createdAt),
+  };
+}
 
 export const EMPTY_WISHLIST: WishlistDto = {
   id: '',
@@ -50,30 +60,35 @@ export const EMPTY_WISHLIST: WishlistDto = {
   items: [],
 };
 
+/**
+ * Zero-dependency strict runtime boundary parser for `/wishlist/*` responses.
+ * Handles both standard `{ wishlist: ... }` and move-to-cart `{ wishlist: { wishlist: ... } }`.
+ */
 export function parseWishlistResponse(rawData: unknown): WishlistDto {
-  if (!rawData || typeof rawData !== 'object') return EMPTY_WISHLIST;
+  const rec = asRecord(rawData);
+  if (!rec) return EMPTY_WISHLIST;
 
-  const rec = rawData as Record<string, unknown>;
-  // Handle:
-  // 1) GET/POST/DELETE: { wishlist: { id, userId, totalItems, items } }
-  // 2) POST move-to-cart: { wishlist: { wishlist: { id, userId, totalItems, items } }, cartItemAdded: true }
-  // 3) Direct: { id, userId, totalItems, items }
-  let candidate: unknown = rec;
-  if (rec.wishlist && typeof rec.wishlist === 'object') {
-    const inner = rec.wishlist as Record<string, unknown>;
-    candidate = inner.wishlist && typeof inner.wishlist === 'object' ? inner.wishlist : inner;
+  let candidate: Record<string, unknown> = rec;
+  const outer = asRecord(rec.wishlist);
+  if (outer) {
+    candidate = asRecord(outer.wishlist) ?? outer;
   }
 
-  const parsed = wishlistPayloadSchema.safeParse(candidate);
-  if (!parsed.success) return EMPTY_WISHLIST;
+  const id = asString(candidate.id);
+  const userId = asString(candidate.userId);
+  if (!id || !userId) return EMPTY_WISHLIST;
 
-  return {
-    id: parsed.data.id,
-    userId: parsed.data.userId,
-    totalItems: parsed.data.totalItems,
-    items: parsed.data.items.map((item) => ({
-      ...item,
-      thumbnailUrl: normalizeClientMediaUrl(item.thumbnailUrl),
-    })),
-  };
+  const rawItems = Array.isArray(candidate.items) ? candidate.items : [];
+  const items = rawItems
+    .map(parseWishlistItem)
+    .filter((item): item is WishlistItemDto => item !== null);
+
+  const totalItems =
+    typeof candidate.totalItems === 'number' &&
+    Number.isInteger(candidate.totalItems) &&
+    candidate.totalItems >= 0
+      ? candidate.totalItems
+      : items.length;
+
+  return { id, userId, totalItems, items };
 }

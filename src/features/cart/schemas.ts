@@ -1,13 +1,17 @@
-import { z } from 'zod';
 import { isSafeUrl } from '@/lib/security/url';
 import type {
   CartDto,
+  CartItemDto,
+  CartMergeClampedItemDto,
   CartMergeResultDto,
+  CartTotalsDto,
+  CartValidationIssueDto,
+  CartValidationIssueType,
   CartValidationResultDto,
 } from './types';
 
-function normalizeClientMediaUrl(raw: string | null | undefined): string | null {
-  if (!raw || typeof raw !== 'string') return null;
+function normalizeClientMediaUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (trimmed.startsWith('/uploads/')) {
@@ -19,73 +23,68 @@ function normalizeClientMediaUrl(raw: string | null | undefined): string | null 
   return isSafeUrl(trimmed) ? trimmed : null;
 }
 
-const moneyStringSchema = z
-  .union([z.string(), z.number()])
-  .transform((v) => String(v));
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null;
+}
 
-export const cartItemSchema = z.object({
-  id: z.string(),
-  variantId: z.string(),
-  productId: z.string().optional().default(''),
-  name: z.string().optional().default('Product Item'),
-  sku: z.string().optional().default(''),
-  quantity: z.number().int().min(0),
-  price: moneyStringSchema,
-  lineTotal: moneyStringSchema,
-  compareAtPrice: moneyStringSchema.nullable().optional().default(null),
-  inventoryType: z.string().optional().default('READY_STOCK'),
-  thumbnailUrl: z.string().nullable().optional().default(null),
-});
+function asMoneyString(v: unknown): string | null {
+  if (typeof v === 'string' && v.trim().length > 0) return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+}
 
-export const cartTotalsSchema = z.object({
-  subtotal: moneyStringSchema,
-  totalItems: z.number().int().min(0),
-  distinctItems: z.number().int().min(0),
-});
+function asNonNegInt(v: unknown, fallback = 0): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : fallback;
+}
 
-export const cartPayloadSchema = z.object({
-  id: z.string(),
-  userId: z.string().nullable().optional().default(null),
-  isGuest: z.boolean().optional().default(true),
-  items: z.array(cartItemSchema).default([]),
-  totals: cartTotalsSchema,
-});
+function asString(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback;
+}
 
-export const cartEnvelopeSchema = z.object({
-  cart: cartPayloadSchema,
-});
+function parseTotals(raw: unknown): CartTotalsDto | null {
+  const rec = asRecord(raw);
+  if (!rec) return null;
+  const subtotal = asMoneyString(rec.subtotal);
+  if (!subtotal) return null;
+  return {
+    subtotal,
+    totalItems: asNonNegInt(rec.totalItems, 0),
+    distinctItems: asNonNegInt(rec.distinctItems, 0),
+  };
+}
 
-export const cartValidationIssueSchema = z.object({
-  variantId: z.string(),
-  productId: z.string().optional(),
-  issue: z.enum(['PRICE_CHANGED', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'UNAVAILABLE']),
-  message: z.string(),
-  oldPrice: moneyStringSchema.optional(),
-  newPrice: moneyStringSchema.optional(),
-  availableQuantity: z.number().int().min(0).optional(),
-  requestedQuantity: z.number().int().min(0).optional(),
-});
+function parseCartItem(raw: unknown): CartItemDto | null {
+  const rec = asRecord(raw);
+  if (!rec) return null;
+  const id = asString(rec.id);
+  const variantId = asString(rec.variantId);
+  const price = asMoneyString(rec.price);
+  const lineTotal = asMoneyString(rec.lineTotal);
+  if (!id || !variantId || !price || !lineTotal) return null;
 
-export const cartValidationResultSchema = z.object({
-  isValid: z.boolean(),
-  issues: z.array(cartValidationIssueSchema).default([]),
-  updatedTotals: cartTotalsSchema,
-});
+  return {
+    id,
+    variantId,
+    productId: asString(rec.productId),
+    name: asString(rec.name, 'Product Item'),
+    sku: asString(rec.sku),
+    quantity: asNonNegInt(rec.quantity, 0),
+    price,
+    lineTotal,
+    compareAtPrice: asMoneyString(rec.compareAtPrice),
+    inventoryType: asString(rec.inventoryType, 'READY_STOCK'),
+    thumbnailUrl: normalizeClientMediaUrl(rec.thumbnailUrl),
+  };
+}
 
-export const cartMergeResultSchema = z.object({
-  mergedCartId: z.string(),
-  itemsCount: z.number().int().min(0),
-  clampedItems: z
-    .array(
-      z.object({
-        variantId: z.string(),
-        requestedQuantity: z.number().int().min(0),
-        mergedQuantity: z.number().int().min(0),
-        reason: z.enum(['CLAMPED_TO_STOCK', 'CLAMPED_TO_LIMIT']),
-      })
-    )
-    .default([]),
-});
+const VALID_ISSUE_TYPES = new Set<CartValidationIssueType>([
+  'PRICE_CHANGED',
+  'OUT_OF_STOCK',
+  'INSUFFICIENT_STOCK',
+  'UNAVAILABLE',
+]);
 
 export const EMPTY_CART: CartDto = {
   id: '',
@@ -99,39 +98,105 @@ export const EMPTY_CART: CartDto = {
   },
 };
 
+/**
+ * Zero-dependency strict runtime boundary parser for `/cart` responses.
+ * Keeps `zod` out of the shared storefront header bundle while enforcing full runtime type safety.
+ */
 export function parseCartResponse(rawData: unknown): CartDto {
-  // Backend wraps cart inside `data.cart`; also handle direct cart object defensively
-  const wrapped = cartEnvelopeSchema.safeParse(rawData);
-  const direct = wrapped.success ? null : cartPayloadSchema.safeParse(rawData);
-  const parsed = wrapped.success ? wrapped.data.cart : direct?.success ? direct.data : null;
+  const rec = asRecord(rawData);
+  if (!rec) return EMPTY_CART;
 
-  if (!parsed) return EMPTY_CART;
+  const candidate = asRecord(rec.cart) ?? rec;
+  const id = asString(candidate.id);
+  const totals = parseTotals(candidate.totals);
+  if (!id || !totals) return EMPTY_CART;
+
+  const rawItems = Array.isArray(candidate.items) ? candidate.items : [];
+  const items = rawItems
+    .map(parseCartItem)
+    .filter((item): item is CartItemDto => item !== null);
 
   return {
-    id: parsed.id,
-    userId: parsed.userId,
-    isGuest: parsed.isGuest,
-    items: parsed.items.map((item) => ({
-      ...item,
-      thumbnailUrl: normalizeClientMediaUrl(item.thumbnailUrl),
-    })),
-    totals: parsed.totals,
+    id,
+    userId: typeof candidate.userId === 'string' ? candidate.userId : null,
+    isGuest: typeof candidate.isGuest === 'boolean' ? candidate.isGuest : true,
+    items,
+    totals,
   };
 }
 
 export function parseCartValidationResponse(rawData: unknown): CartValidationResultDto {
-  const parsed = cartValidationResultSchema.safeParse(rawData);
-  if (!parsed.success) {
-    return {
-      isValid: true,
-      issues: [],
-      updatedTotals: EMPTY_CART.totals,
-    };
+  const rec = asRecord(rawData);
+  if (!rec || typeof rec.isValid !== 'boolean') {
+    return { isValid: true, issues: [], updatedTotals: EMPTY_CART.totals };
   }
-  return parsed.data;
+
+  const updatedTotals = parseTotals(rec.updatedTotals) ?? EMPTY_CART.totals;
+  const rawIssues = Array.isArray(rec.issues) ? rec.issues : [];
+  const issues: CartValidationIssueDto[] = [];
+
+  for (const entry of rawIssues) {
+    const item = asRecord(entry);
+    if (!item) continue;
+    const variantId = asString(item.variantId);
+    const issue = item.issue as CartValidationIssueType;
+    const message = asString(item.message);
+    if (!variantId || !VALID_ISSUE_TYPES.has(issue) || !message) continue;
+
+    issues.push({
+      variantId,
+      ...(typeof item.productId === 'string' ? { productId: item.productId } : {}),
+      issue,
+      message,
+      ...(asMoneyString(item.oldPrice) ? { oldPrice: asMoneyString(item.oldPrice)! } : {}),
+      ...(asMoneyString(item.newPrice) ? { newPrice: asMoneyString(item.newPrice)! } : {}),
+      ...(typeof item.availableQuantity === 'number' && Number.isInteger(item.availableQuantity)
+        ? { availableQuantity: item.availableQuantity }
+        : {}),
+      ...(typeof item.requestedQuantity === 'number' && Number.isInteger(item.requestedQuantity)
+        ? { requestedQuantity: item.requestedQuantity }
+        : {}),
+    });
+  }
+
+  return {
+    isValid: rec.isValid,
+    issues,
+    updatedTotals,
+  };
 }
 
 export function parseCartMergeResponse(rawData: unknown): CartMergeResultDto | null {
-  const parsed = cartMergeResultSchema.safeParse(rawData);
-  return parsed.success ? parsed.data : null;
+  const rec = asRecord(rawData);
+  if (!rec) return null;
+  const mergedCartId = asString(rec.mergedCartId);
+  if (!mergedCartId) return null;
+
+  const rawClamped = Array.isArray(rec.clampedItems) ? rec.clampedItems : [];
+  const clampedItems: CartMergeClampedItemDto[] = [];
+
+  for (const entry of rawClamped) {
+    const item = asRecord(entry);
+    if (!item) continue;
+    const variantId = asString(item.variantId);
+    const reason = item.reason;
+    if (
+      !variantId ||
+      (reason !== 'CLAMPED_TO_STOCK' && reason !== 'CLAMPED_TO_LIMIT')
+    ) {
+      continue;
+    }
+    clampedItems.push({
+      variantId,
+      requestedQuantity: asNonNegInt(item.requestedQuantity, 0),
+      mergedQuantity: asNonNegInt(item.mergedQuantity, 0),
+      reason,
+    });
+  }
+
+  return {
+    mergedCartId,
+    itemsCount: asNonNegInt(rec.itemsCount, 0),
+    clampedItems,
+  };
 }
