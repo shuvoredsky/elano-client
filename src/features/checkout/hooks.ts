@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cartKeys } from '@/features/cart/hooks';
 import { EMPTY_CART } from '@/features/cart/schemas';
@@ -131,20 +132,36 @@ export function useInitiatePayment() {
   });
 }
 
-export function usePaymentStatus(orderId: string | null, pollCount: number) {
-  return useQuery({
+export function usePaymentStatus(orderId: string | null, maxPolls = 6) {
+  const [pollCount, setPollCount] = useState(0);
+  const query = useQuery({
     queryKey: checkoutKeys.paymentStatus(orderId ?? ''),
-    queryFn: () => fetchPaymentStatus(orderId!),
+    queryFn: async () => {
+      const result = await fetchPaymentStatus(orderId!);
+      if (result.paymentStatus === 'PENDING' || result.paymentStatus === 'PROCESSING') {
+        setPollCount((prev) => prev + 1);
+      }
+      return result;
+    },
     enabled: Boolean(orderId),
     staleTime: 0,
-    refetchInterval: (query) => {
-      const status = query.state.data?.paymentStatus;
-      if ((status === 'PENDING' || status === 'PROCESSING') && pollCount < 6) {
+    refetchInterval: (q) => {
+      const status = q.state.data?.paymentStatus;
+      if ((status === 'PENDING' || status === 'PROCESSING') && q.state.dataUpdateCount < maxPolls) {
         return 3000;
       }
       return false;
     },
   });
+
+  return {
+    ...query,
+    pollingExhausted: pollCount >= maxPolls,
+    recheck: () => {
+      setPollCount(0);
+      return query.refetch();
+    },
+  };
 }
 
 export {
