@@ -41,7 +41,7 @@ export function ProductGallery({
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-[3/4] w-full items-center justify-center rounded-md border border-border bg-surface text-sm text-muted-foreground">
+      <div className="flex aspect-[3/4] w-full items-center justify-center rounded-md border border-border bg-surface text-sm text-muted-foreground lg:aspect-auto lg:h-[var(--pdp-gallery-max-h)]">
         No image available
       </div>
     );
@@ -50,14 +50,17 @@ export function ProductGallery({
   if (images.length === 1) {
     const only = images[0]!;
     return (
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface">
+      <div
+        data-pdp-gallery-stage
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface lg:aspect-auto lg:h-[var(--pdp-gallery-max-h)]"
+      >
         <SafeImage
           src={only.url}
           alt={only.altText || productName}
           fill
           priority
           sizes="(max-width: 1024px) 100vw, 52vw"
-          className="object-cover"
+          className="object-contain object-center"
         />
       </div>
     );
@@ -77,13 +80,13 @@ export function ProductGallery({
 
   return (
     <div
-      className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4"
+      className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4 lg:h-[var(--pdp-gallery-max-h)] lg:items-stretch"
       onKeyDown={handleKeyDown}
     >
       <div
         role="tablist"
         aria-label="Product thumbnails"
-        className="flex gap-2 overflow-x-auto pb-1 sm:w-20 sm:shrink-0 sm:flex-col sm:overflow-x-visible sm:pb-0"
+        className="flex gap-2 overflow-x-auto pb-1 sm:w-20 sm:shrink-0 sm:flex-col sm:overflow-x-visible sm:pb-0 lg:h-full lg:overflow-y-auto"
       >
         {images.map((img, idx) => {
           const isSelected = idx === activeIndex;
@@ -101,7 +104,7 @@ export function ProductGallery({
               )}
             >
               <SafeImage
-                src={img.url}
+                src={img.thumbnailUrl ?? img.url}
                 alt={img.altText}
                 fill
                 sizes="80px"
@@ -112,15 +115,18 @@ export function ProductGallery({
         })}
       </div>
 
-      <div className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-surface">
-        <div className="relative aspect-[3/4] w-full">
+      <div
+        data-pdp-gallery-stage
+        className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-surface lg:flex lg:h-full lg:items-center lg:justify-center"
+      >
+        <div className="relative aspect-[3/4] w-full lg:aspect-auto lg:h-full lg:w-full">
           <SafeImage
             src={activeImage.url}
             alt={activeImage.altText || productName}
             fill
             priority={activeIndex === 0}
             sizes="(max-width: 1024px) 100vw, 52vw"
-            className="object-cover"
+            className="object-contain object-center"
           />
         </div>
 

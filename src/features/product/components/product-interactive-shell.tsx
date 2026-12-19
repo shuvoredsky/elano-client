@@ -22,12 +22,14 @@ export function ProductInteractiveShell({
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(defaultVariantId);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-12">
-      <ProductGallery
-        images={product.images}
-        productName={product.name}
-        selectedVariantId={selectedVariantId}
-      />
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
+      <div className="lg:sticky lg:top-[calc(var(--header-height)+1.25rem)]">
+        <ProductGallery
+          images={product.images}
+          productName={product.name}
+          selectedVariantId={selectedVariantId}
+        />
+      </div>
       <PurchasePanel
         product={product}
         reviewsSummary={reviewsSummary}

@@ -49,6 +49,8 @@ export interface ProductVariantDto {
 export interface ProductImageDto {
   id: string;
   url: string;
+  thumbnailUrl?: string | null;
+  zoomUrl?: string | null;
   altText: string;
   isPrimary: boolean;
   sortOrder: number;

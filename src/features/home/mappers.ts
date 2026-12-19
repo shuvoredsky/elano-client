@@ -27,8 +27,20 @@ const rawVariantSchema = z.object({
   isActive: z.boolean().optional().default(true),
 });
 
+const rawResponsiveUrlsSchema = z
+  .object({
+    original: z.string().nullable().optional(),
+    thumbnail: z.string().nullable().optional(),
+    card: z.string().nullable().optional(),
+    detail: z.string().nullable().optional(),
+    zoom: z.string().nullable().optional(),
+  })
+  .nullable()
+  .optional();
+
 const rawImageSchema = z.object({
   url: z.string(),
+  responsiveUrls: rawResponsiveUrlsSchema,
   altText: z.string().nullable().optional(),
   isPrimary: z.boolean().optional(),
   sortOrder: z.number().optional(),
@@ -142,7 +154,10 @@ export function mapRawProductToCard(
     p.images?.find((img) => img.isPrimary) ??
     p.images?.slice().sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))[0];
 
-  const imageUrl = resolveMediaUrl(primaryImg?.url ?? p.thumbnailUrl, devApiBase);
+  const imageUrl =
+    resolveMediaUrl(primaryImg?.responsiveUrls?.card, devApiBase) ??
+    resolveMediaUrl(primaryImg?.responsiveUrls?.detail, devApiBase) ??
+    resolveMediaUrl(primaryImg?.url ?? p.thumbnailUrl, devApiBase);
 
   return {
     id: p.id,

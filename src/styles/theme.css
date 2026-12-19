@@ -58,6 +58,15 @@
   /* Layout Rhythm */
   --container-max: 80rem;
   --section-gap: 4rem;
+  /* Sticky header height (top utility bar 37px + border + main nav 64px + border = 103px ≈ 6.5rem) */
+  --header-height: 6.5rem;
+  /* PDP desktop gallery max height: 100dvh minus sticky header, page top padding, breadcrumbs, and bottom margin */
+  --pdp-gallery-offset: 7.5rem;
+  --pdp-gallery-max-h: clamp(
+    22rem,
+    calc(100dvh - var(--header-height) - var(--pdp-gallery-offset)),
+    46rem
+  );
 }
 
 .dark {

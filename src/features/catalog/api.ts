@@ -78,6 +78,16 @@ const rawDetailSchema = z.object({
       z.object({
         id: z.string(),
         url: z.string(),
+        responsiveUrls: z
+          .object({
+            original: z.string().nullable().optional(),
+            thumbnail: z.string().nullable().optional(),
+            card: z.string().nullable().optional(),
+            detail: z.string().nullable().optional(),
+            zoom: z.string().nullable().optional(),
+          })
+          .nullable()
+          .optional(),
         altText: z.string().nullable().optional(),
         isPrimary: z.boolean().optional().default(false),
         sortOrder: z.number().optional().default(0),
@@ -198,12 +208,22 @@ export const getProductDetailBySlug = cache(async (slug: string): Promise<Produc
     });
 
     const images: ProductImageDto[] = d.images
-      .map((img) => {
-        const resolved = resolveMediaUrl(img.url, devBase);
+      .map((img): ProductImageDto | null => {
+        const resolved =
+          resolveMediaUrl(img.responsiveUrls?.detail, devBase) ??
+          resolveMediaUrl(img.url, devBase);
         if (!resolved) return null;
+        const thumbnailUrl =
+          resolveMediaUrl(img.responsiveUrls?.thumbnail, devBase) ?? resolved;
+        const zoomUrl =
+          resolveMediaUrl(img.responsiveUrls?.zoom, devBase) ??
+          resolveMediaUrl(img.responsiveUrls?.detail, devBase) ??
+          resolved;
         return {
           id: img.id,
           url: resolved,
+          thumbnailUrl,
+          zoomUrl,
           altText: img.altText?.trim() || d.name,
           isPrimary: img.isPrimary,
           sortOrder: img.sortOrder,
