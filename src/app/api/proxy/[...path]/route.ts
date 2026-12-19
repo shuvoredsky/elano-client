@@ -225,6 +225,10 @@ async function handleProxyRequest(
     if (contentType) responseHeaders.set('Content-Type', contentType);
     const contentDisposition = upstream.headers.get('content-disposition');
     if (contentDisposition) responseHeaders.set('Content-Disposition', contentDisposition);
+    const retryAfter = upstream.headers.get('retry-after');
+    if (retryAfter) responseHeaders.set('Retry-After', retryAfter);
+    const rateLimitReset = upstream.headers.get('ratelimit-reset');
+    if (rateLimitReset) responseHeaders.set('RateLimit-Reset', rateLimitReset);
     responseHeaders.set('Cache-Control', 'private, no-store');
 
     const res = new NextResponse(upstream.body, {

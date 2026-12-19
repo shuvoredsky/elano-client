@@ -46,9 +46,12 @@ export function OrderConfirmationClient() {
         ) : null}
       </dl>
 
-      <div className="mt-7">
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link href="/products" className={buttonVariants({ variant: 'default', size: 'lg' })}>
           Continue Shopping
+        </Link>
+        <Link href="/track-order" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          Track Order
         </Link>
       </div>
     </div>
