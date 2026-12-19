@@ -681,7 +681,7 @@ export function CheckoutPageClient() {
             )}
 
             {form.formState.errors.deliveryMethodCode?.message ? (
-              <p role="alert" className="text-xs font-medium text-destructive">
+              <p role="alert" className="text-xs font-medium text-destructive dark:text-red-300">
                 {String(form.formState.errors.deliveryMethodCode.message)}
               </p>
             ) : null}
@@ -757,7 +757,7 @@ export function CheckoutPageClient() {
           {isOffline ? (
             <div
               role="alert"
-              className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs font-medium text-destructive"
+              className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs font-medium text-destructive dark:text-red-300"
             >
               {UI_STRINGS.errors.networkOffline}
             </div>

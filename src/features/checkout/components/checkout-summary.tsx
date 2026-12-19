@@ -217,7 +217,7 @@ export function CheckoutSummary({
         )}
 
         {couponError ? (
-          <p role="alert" className="text-xs font-medium text-destructive">
+          <p role="alert" className="text-xs font-medium text-destructive dark:text-red-300">
             {couponError}
           </p>
         ) : null}
@@ -285,3 +285,4 @@ export function CheckoutSummary({
     </aside>
   );
 }
+

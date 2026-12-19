@@ -197,7 +197,7 @@ export function PaymentResultClient() {
       </p>
 
       {retryError ? (
-        <p role="alert" className="mt-4 text-xs font-medium text-destructive">
+        <p role="alert" className="mt-4 text-xs font-medium text-destructive dark:text-red-300">
           {retryError}
         </p>
       ) : null}
