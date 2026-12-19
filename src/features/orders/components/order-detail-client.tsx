@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -37,6 +38,11 @@ import {
 export interface OrderDetailClientProps {
   orderId: string;
 }
+
+const LazyOrderReturnsSection = dynamic(
+  () => import('./order-returns-section').then((m) => m.OrderReturnsSection),
+  { ssr: false }
+);
 
 export function OrderDetailClient({ orderId }: OrderDetailClientProps) {
   const query = useMyOrder(orderId);
@@ -398,6 +404,9 @@ export function OrderDetailClient({ orderId }: OrderDetailClientProps) {
           </ul>
         </section>
       ) : null}
+
+      {/* Returns (lazy-loaded only for delivered orders or orders with return history) */}
+      <LazyOrderReturnsSection order={order} />
 
       <div className="pt-2">
         <Link href="/products" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
