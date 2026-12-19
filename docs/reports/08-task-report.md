@@ -123,3 +123,17 @@ All screenshots saved under `docs/reports/screenshots/08/`:
 1. **Fix `diano-server` `POST /orders` session lookup first:** Before live-testing order history/tracking in Task 9, please confirm whether you want `orders.repository.ts:350` updated in `diano-server` so `POST /orders` matches `{ OR: [{ id }, { sessionId }] }` (and we can then re-verify live COD + SSLCOMMERZ sandbox end-to-end).
 2. **Public `/track-order` vs `/account/orders`:** Confirm whether `/track-order` should remain publicly accessible via order number + phone/email (`POST /orders/track`) alongside authenticated `/account/orders` + `/account/orders/[id]`.
 3. **Socket.IO live order updates:** Confirm whether Task 9 should wire lazy `socket.io-client` only on `/account/orders/[id]` for live status updates.
+
+---
+
+## Addendum: Live Verification Re-Check (Task 9 Section 1, 2026-12-19)
+
+1. **GitHub push verified:** `git fetch origin && git log origin/main --oneline -3` confirmed `c2611ab` is on `origin/main` with a clean working tree (`## main...origin/main`).
+2. **`POST /orders` 404 root cause re-verified (server bug, not client):**
+   - Re-inspected `../diano-server/src/modules/checkout/checkout.controller.ts:67,86` (`createSession` and `getSession`) and `checkout.service.ts:60-82` (`formatSessionSummary`): **no checkout endpoint ever returns `session.id` (Prisma CUID)**; they only return `sessionId` (32-char random hex).
+   - Re-inspected `../diano-server/src/modules/orders/orders.repository.ts:350-352`: it still queries `prisma.checkoutSession.findUnique({ where: { id: input.checkoutSessionId } })` (not yet fixed in `diano-server`).
+   - Therefore, live `POST /orders` (COD placement, idempotency double-submit, post-order cart clear, confirmation with live order number) and live SSLCOMMERZ gateway initiation remain blocked by `diano-server` and stay covered by unit/contract tests until `orders.repository.ts:350` is updated by the owner.
+3. **`SSLCOMMERZ_IS_LIVE` & Store ID check (no secrets printed):**
+   - `SSLCOMMERZ_IS_LIVE === 'false'` is **`true`** (sandbox mode flag is off for live).
+   - `SSLCOMMERZ_STORE_ID` is present, but does not contain `test`/`sandbox`/`box` substring; per Decision 3, no live SSLCOMMERZ gateway call was made without explicit confirmation.
+
