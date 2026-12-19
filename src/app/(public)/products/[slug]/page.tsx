@@ -37,6 +37,12 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
       description: product.metaDescription || product.shortDescription || product.name,
       ...(primaryImage ? { images: [{ url: primaryImage, alt: product.name }] } : {}),
     },
+    twitter: {
+      card: 'summary_large_image',
+      title: product.metaTitle || product.name,
+      description: product.metaDescription || product.shortDescription || product.name,
+      ...(primaryImage ? { images: [primaryImage] } : {}),
+    },
   };
 }
 

@@ -47,6 +47,12 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'website',
       ...(firstHttpsImage ? { images: [{ url: firstHttpsImage }] } : {}),
     },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      ...(firstHttpsImage ? { images: [firstHttpsImage] } : {}),
+    },
   };
 }
 

@@ -22,7 +22,17 @@ export async function generateMetadata({
   return {
     title: page.metaTitle ?? page.title,
     description: page.metaDescription ?? undefined,
-    openGraph: page.ogImage ? { images: [{ url: page.ogImage }] } : undefined,
+    alternates: { canonical: `/pages/${encodeURIComponent(page.slug)}` },
+    openGraph: {
+      title: page.metaTitle ?? page.title,
+      description: page.metaDescription ?? undefined,
+      ...(page.ogImage ? { images: [{ url: page.ogImage }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: page.metaTitle ?? page.title,
+      description: page.metaDescription ?? undefined,
+    },
   };
 }
 
