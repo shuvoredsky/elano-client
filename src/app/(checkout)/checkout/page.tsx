@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { Container } from '@/components/common/container';
 import { CheckoutPageClient } from '@/features/checkout/components/checkout-page-client';
+import { getPublishedLegalLinks } from '@/features/cms/api';
+import { LegalNoticeLinks } from '@/features/cms/components/legal-notice-links';
 import { UI_STRINGS } from '@/lib/i18n/strings';
 
 export const metadata: Metadata = {
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const legalLinks = await getPublishedLegalLinks();
+
   return (
     <section className="py-8 sm:py-12">
       <Container>
@@ -31,6 +35,7 @@ export default function CheckoutPage() {
         </header>
 
         <CheckoutPageClient />
+        <LegalNoticeLinks links={legalLinks} />
       </Container>
     </section>
   );

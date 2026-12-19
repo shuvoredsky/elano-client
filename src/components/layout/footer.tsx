@@ -88,11 +88,6 @@ export function Footer({ siteConfig, categories, pages }: FooterProps) {
                   {UI_STRINGS.footer.trackOrder}
                 </Link>
               </li>
-              <li>
-                <Link href="/contact" className="transition-colors hover:text-foreground">
-                  {UI_STRINGS.footer.contactUs}
-                </Link>
-              </li>
               {pages.map((page) => (
                 <li key={page.slug}>
                   <Link
