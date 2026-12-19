@@ -70,6 +70,14 @@ export const rawProductSchema = z.object({
   images: z.array(rawImageSchema).optional(),
 });
 
+function isLocalApiOrigin(url: string): boolean {
+  return (
+    url.startsWith('http://localhost') ||
+    url.startsWith('http://127.0.0.1') ||
+    url.startsWith('https://localhost')
+  );
+}
+
 export function resolveMediaUrl(
   raw: string | null | undefined,
   devApiBase?: string
@@ -78,7 +86,7 @@ export function resolveMediaUrl(
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (trimmed.startsWith('/uploads/')) {
-    if (devApiBase && process.env.NODE_ENV !== 'production') {
+    if (devApiBase && (process.env.NODE_ENV !== 'production' || isLocalApiOrigin(devApiBase))) {
       return `${devApiBase.replace(/\/+$/, '')}${trimmed}`;
     }
     return null;
@@ -155,9 +163,9 @@ export function mapRawProductToCard(
     p.images?.slice().sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))[0];
 
   const imageUrl =
+    resolveMediaUrl(primaryImg?.url ?? p.thumbnailUrl, devApiBase) ??
     resolveMediaUrl(primaryImg?.responsiveUrls?.card, devApiBase) ??
-    resolveMediaUrl(primaryImg?.responsiveUrls?.detail, devApiBase) ??
-    resolveMediaUrl(primaryImg?.url ?? p.thumbnailUrl, devApiBase);
+    resolveMediaUrl(primaryImg?.responsiveUrls?.detail, devApiBase);
 
   return {
     id: p.id,

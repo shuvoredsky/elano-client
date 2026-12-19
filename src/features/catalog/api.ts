@@ -18,9 +18,16 @@ import {
 } from './types';
 
 function getDevApiBase(): string | undefined {
-  if (process.env.NODE_ENV === 'production') return undefined;
   try {
-    return getServerConfig().API_BASE_URL;
+    const base = getServerConfig().API_BASE_URL;
+    if (
+      process.env.NODE_ENV !== 'production' ||
+      base.startsWith('http://localhost') ||
+      base.startsWith('http://127.0.0.1')
+    ) {
+      return base;
+    }
+    return undefined;
   } catch {
     return undefined;
   }
@@ -209,16 +216,19 @@ export const getProductDetailBySlug = cache(async (slug: string): Promise<Produc
 
     const images: ProductImageDto[] = d.images
       .map((img): ProductImageDto | null => {
+        const isLocalRelative = img.url.trim().startsWith('/uploads/');
         const resolved =
-          resolveMediaUrl(img.responsiveUrls?.detail, devBase) ??
-          resolveMediaUrl(img.url, devBase);
+          resolveMediaUrl(img.url, devBase) ??
+          resolveMediaUrl(img.responsiveUrls?.detail, devBase);
         if (!resolved) return null;
-        const thumbnailUrl =
-          resolveMediaUrl(img.responsiveUrls?.thumbnail, devBase) ?? resolved;
-        const zoomUrl =
-          resolveMediaUrl(img.responsiveUrls?.zoom, devBase) ??
-          resolveMediaUrl(img.responsiveUrls?.detail, devBase) ??
-          resolved;
+        const thumbnailUrl = isLocalRelative
+          ? resolved
+          : (resolveMediaUrl(img.responsiveUrls?.thumbnail, devBase) ?? resolved);
+        const zoomUrl = isLocalRelative
+          ? resolved
+          : (resolveMediaUrl(img.responsiveUrls?.zoom, devBase) ??
+            resolveMediaUrl(img.responsiveUrls?.detail, devBase) ??
+            resolved);
         return {
           id: img.id,
           url: resolved,

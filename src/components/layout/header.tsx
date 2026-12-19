@@ -32,12 +32,12 @@ export function Header({ siteConfig, announcements, categories }: HeaderProps) {
 
       {/* Main sticky navigation bar */}
       <div className="relative border-b border-border">
-        <Container className="flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <HeaderMobileTrigger storeName={siteConfig.storeName} categories={categories} />
             <Link
               href="/"
-              className="inline-flex items-center gap-2 font-serif text-2xl font-medium tracking-[0.14em] text-foreground uppercase"
+              className="inline-flex items-center gap-2 font-serif text-lg font-medium tracking-[0.12em] text-foreground uppercase sm:text-2xl sm:tracking-[0.14em]"
             >
               {siteConfig.logo ? (
                 <SafeImage

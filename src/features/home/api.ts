@@ -30,9 +30,16 @@ const rawFlashSaleSchema = z.object({
 });
 
 function getDevApiBase(): string | undefined {
-  if (process.env.NODE_ENV === 'production') return undefined;
   try {
-    return getServerConfig().API_BASE_URL;
+    const base = getServerConfig().API_BASE_URL;
+    if (
+      process.env.NODE_ENV !== 'production' ||
+      base.startsWith('http://localhost') ||
+      base.startsWith('http://127.0.0.1')
+    ) {
+      return base;
+    }
+    return undefined;
   } catch {
     return undefined;
   }
