@@ -17,8 +17,11 @@ export function ProductCard({ product, priorityImage = false }: ProductCardProps
   const href = `/products/${encodeURIComponent(product.slug)}`;
 
   return (
-    <article className="group flex flex-col">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface">
+    <article
+      data-product-card
+      className="product-card-interactive group flex flex-col rounded-lg p-2"
+    >
+      <div className="product-card-media relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface">
         <Link href={href} className="block h-full w-full">
           <SafeImage
             src={product.imageUrl}
@@ -26,13 +29,13 @@ export function ProductCard({ product, priorityImage = false }: ProductCardProps
             fill
             priority={priorityImage}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="product-card-media-img object-cover"
             fallbackText={product.name.slice(0, 2)}
           />
         </Link>
 
         {/* Top-left real status badges */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-col gap-1">
+        <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex flex-col gap-1">
           {product.isOutOfStock ? (
             <Badge variant="destructive" className="text-[11px]">
               {UI_STRINGS.common.outOfStock}
@@ -44,7 +47,7 @@ export function ProductCard({ product, priorityImage = false }: ProductCardProps
 
         {/* Top-right wishlist heart (only when real variantId is present in payload) */}
         {product.defaultVariantId ? (
-          <div className="absolute top-2.5 right-2.5">
+          <div className="absolute top-2.5 right-2.5 z-10">
             <WishlistHeartButton variantId={product.defaultVariantId} productHref={href} />
           </div>
         ) : null}
