@@ -23,7 +23,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={UI_STRINGS.accessibility.toggleTheme}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
+      className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground sm:h-9 sm:w-9"
     >
       {isDark ? (
         <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />

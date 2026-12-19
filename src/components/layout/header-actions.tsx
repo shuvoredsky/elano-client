@@ -37,7 +37,7 @@ export function HeaderMobileTrigger({ storeName, categories }: HeaderMobileTrigg
         type="button"
         onClick={() => setMobileMenuOpen(true)}
         aria-label={UI_STRINGS.accessibility.openMenu}
-        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-surface lg:hidden"
+        className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-foreground hover:bg-surface lg:hidden"
       >
         <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
       </button>
@@ -114,7 +114,7 @@ export function HeaderActions() {
       <Link
         href={authStatus === 'authenticated' ? '/account' : '/login'}
         aria-label={UI_STRINGS.header.account}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground sm:h-9 sm:w-9"
       >
         <User className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
       </Link>
@@ -148,7 +148,7 @@ export function HeaderActions() {
             ? `${UI_STRINGS.header.cart} ${cartCount}`
             : UI_STRINGS.header.cart
         }
-        className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
+        className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground sm:h-9 sm:w-9"
       >
         <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
         {cartCount !== null && cartCount > 0 ? (

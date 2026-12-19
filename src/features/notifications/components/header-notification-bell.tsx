@@ -73,7 +73,7 @@ export function HeaderNotificationBell() {
     <Link
       href="/account/notifications"
       aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
+      className="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-surface hover:text-foreground sm:h-9 sm:w-9"
     >
       <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
       {unreadCount > 0 ? (
