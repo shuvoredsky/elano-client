@@ -118,12 +118,15 @@ export function usePlaceOrder() {
   return useMutation({
     meta: { silent: true },
     mutationFn: placeOrderRequest,
-    onSuccess: () => {
-      // Clear client cache and server cart ONLY after server confirms order creation
+    onSuccess: async () => {
+      // Clear client cache and await server cart clear ONLY after server confirms order creation
       queryClient.setQueryData(cartKeys.detail(), EMPTY_CART);
-      void clearCartRequest().finally(() => {
-        void queryClient.invalidateQueries({ queryKey: cartKeys.all });
-      });
+      try {
+        await clearCartRequest();
+      } catch {
+        // Non-blocking if cart already cleared
+      }
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all });
     },
   });
 }
