@@ -32,14 +32,17 @@ export function ProductGallery({
     index: number;
   }>({ variantId: selectedVariantId, index: 0 });
 
-  const handleStagePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch') return;
-    if (
+  const canActivateMagnifier = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return false;
+    if (e.pointerType === 'mouse') return true;
+    return (
       typeof window !== 'undefined' &&
-      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    ) {
-      return;
-    }
+      window.matchMedia('(any-hover: hover)').matches
+    );
+  };
+
+  const handleStagePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canActivateMagnifier(e)) return;
     lastPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
     if (!magnifierArmed) {
       setMagnifierArmed(true);
@@ -47,8 +50,11 @@ export function ProductGallery({
   };
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch') return;
+    if (!canActivateMagnifier(e)) return;
     lastPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+    if (!magnifierArmed) {
+      setMagnifierArmed(true);
+    }
   };
 
   const handleStagePointerLeave = () => {
@@ -89,7 +95,7 @@ export function ProductGallery({
         onPointerEnter={handleStagePointerEnter}
         onPointerMove={handleStagePointerMove}
         onPointerLeave={handleStagePointerLeave}
-        className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface lg:aspect-auto lg:h-[var(--pdp-gallery-max-h)]"
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface lg:aspect-auto lg:h-[var(--pdp-gallery-max-h)] lg:cursor-zoom-in"
       >
         <SafeImage
           src={only.url}
@@ -166,7 +172,7 @@ export function ProductGallery({
         onPointerEnter={handleStagePointerEnter}
         onPointerMove={handleStagePointerMove}
         onPointerLeave={handleStagePointerLeave}
-        className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-surface lg:flex lg:h-full lg:items-center lg:justify-center"
+        className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-surface lg:flex lg:h-full lg:cursor-zoom-in lg:items-center lg:justify-center"
       >
         <div className="relative aspect-[3/4] w-full lg:aspect-auto lg:h-full lg:w-full">
           <SafeImage
