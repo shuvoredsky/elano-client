@@ -16,8 +16,8 @@ export function createQueryClient(): QueryClient {
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => {
         const meta = mutation.options.meta as QueryMeta | undefined;
-        reportError(error, { scope: 'mutation' });
         if (!meta?.silent) {
+          reportError(error, { scope: 'mutation' });
           const msg = mapApiErrorToUserMessage(error);
           void import('@/lib/notify').then(({ notify }) => notify.error(msg));
         }

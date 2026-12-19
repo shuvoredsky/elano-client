@@ -69,10 +69,17 @@ export function extractFieldErrors(error: unknown): MappedFieldError[] {
 export function reportError(error: unknown, context?: { scope?: string; extra?: Record<string, string | number | boolean> }): void {
   if (process.env.NODE_ENV !== 'development') return;
   const apiError = error instanceof ApiError ? error : normalizeApiError(error);
-  console.error(`[DIANO:${context?.scope ?? 'app'}]`, {
+  const label = `[DIANO:${context?.scope ?? 'app'}] ${apiError.status || 'ERR'} ${apiError.message || 'Unknown error'}`;
+  const meta = {
     status: apiError.status,
-    code: apiError.code,
+    code: apiError.code ?? 'UNKNOWN',
     message: apiError.message,
     ...context?.extra,
-  });
+  };
+  // Use warn for expected 4xx client/rate-limit errors so Next.js dev overlay only pops on unexpected 5xx/runtime errors
+  if (apiError.status >= 400 && apiError.status < 500) {
+    console.warn(label, meta);
+    return;
+  }
+  console.error(label, meta);
 }

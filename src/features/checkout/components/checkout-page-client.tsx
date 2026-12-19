@@ -101,7 +101,14 @@ export function CheckoutPageClient() {
   const watchedDeliveryCode = form.watch('deliveryMethodCode');
   const watchedPayment = form.watch('paymentProvider');
 
-  const shippingQuery = useShippingMethods(watchedDistrict, session?.totals.subtotal);
+  // Debounce district input (400ms) so typing does not fire a shipping request per keystroke (prevents 429 rate-limit)
+  const [debouncedDistrict, setDebouncedDistrict] = useState(watchedDistrict);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedDistrict(watchedDistrict), 400);
+    return () => window.clearTimeout(id);
+  }, [watchedDistrict]);
+
+  const shippingQuery = useShippingMethods(debouncedDistrict, session?.totals.subtotal);
   const updateDelivery = useUpdateDeliveryMethod(session?.sessionId ?? null);
   const updatePayment = useUpdatePaymentMethod(session?.sessionId ?? null);
   const placeOrder = usePlaceOrder();

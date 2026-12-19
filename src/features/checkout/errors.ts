@@ -26,7 +26,7 @@ export function classifyCheckoutError(error: unknown): ClassifiedCheckoutError {
       };
     }
 
-    if (/session.*expir|expired.*session|checkout session not found/i.test(msg)) {
+    if (error.status === 410 || /session.*expir|expired.*session/i.test(msg)) {
       return {
         kind: 'SESSION_EXPIRED',
         message: 'Your checkout session has expired. We will refresh your checkout with current prices.',
