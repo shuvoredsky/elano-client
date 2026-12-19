@@ -26,9 +26,6 @@ export function Header({ siteConfig, announcements, categories }: HeaderProps) {
             <Link href="/track-order" className="transition-colors hover:text-foreground">
               {UI_STRINGS.utilityBar.trackOrder}
             </Link>
-            <Link href="/contact" className="transition-colors hover:text-foreground">
-              {UI_STRINGS.utilityBar.helpCenter}
-            </Link>
           </div>
         </Container>
       </div>

@@ -11,7 +11,6 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { extractFieldErrors, mapApiErrorToUserMessage } from '@/lib/errors';
-import { notify } from '@/lib/notify';
 
 export interface UseZodFormReturn<TValues extends FieldValues> extends UseFormReturn<TValues> {
   formError: string | null;
@@ -73,7 +72,7 @@ export function useZodForm<TSchema extends z.ZodType<FieldValues>>(
       const message = mapApiErrorToUserMessage(error);
       setFormError(message);
       if (!opts?.silentToast) {
-        notify.error(message);
+        void import('@/lib/notify').then(({ notify }) => notify.error(message));
       }
     },
     [focusField, form]

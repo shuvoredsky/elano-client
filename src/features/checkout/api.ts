@@ -6,7 +6,7 @@ import {
   parsePaymentStatus,
   parsePlacedOrder,
   parseShippingMethods,
-} from './schemas';
+} from './parsers';
 import type {
   CheckoutSessionDto,
   CouponApplyResultDto,

@@ -6,12 +6,15 @@ import { usePathname } from 'next/navigation';
 import { Bell } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 
+const THROTTLE_MS = 60_000;
+let lastUnreadFetchAt = 0;
+
 /**
  * Lightweight header notification bell (Decision 7).
  * - Never mounts or fetches for guests.
  * - Uses a tiny native fetch (`page=1&limit=1`) to read `pagination.unreadCount`.
+ * - Throttled to at most once per 60s across route changes, plus refreshed on window focus.
  * - No React Query, no Zod, no Socket.IO in the header bundle.
- * - Refreshes on route change and window focus.
  */
 export function HeaderNotificationBell() {
   const pathname = usePathname();
@@ -27,7 +30,12 @@ export function HeaderNotificationBell() {
     let active = true;
     const controller = new AbortController();
 
-    const loadUnread = () => {
+    const loadUnread = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastUnreadFetchAt < THROTTLE_MS) {
+        return;
+      }
+      lastUnreadFetchAt = now;
       fetch('/api/proxy/notifications?page=1&limit=1', {
         credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -46,13 +54,14 @@ export function HeaderNotificationBell() {
         });
     };
 
-    loadUnread();
-    window.addEventListener('focus', loadUnread);
+    loadUnread(false);
+    const onFocus = () => loadUnread(true);
+    window.addEventListener('focus', onFocus);
 
     return () => {
       active = false;
       controller.abort();
-      window.removeEventListener('focus', loadUnread);
+      window.removeEventListener('focus', onFocus);
     };
   }, [authStatus, accessToken, pathname]);
 
