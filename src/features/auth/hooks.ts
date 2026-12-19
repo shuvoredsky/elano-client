@@ -40,6 +40,8 @@ export function clearUserScopedQueries(queryClient: ReturnType<typeof useQueryCl
   queryClient.removeQueries({ queryKey: cartKeys.all });
   queryClient.removeQueries({ queryKey: wishlistKeys.all });
   queryClient.removeQueries({ queryKey: ['account'] });
+  queryClient.removeQueries({ queryKey: ['orders'] });
+  queryClient.removeQueries({ queryKey: ['notifications'] });
   queryClient.removeQueries({ queryKey: authKeys.all });
 }
 
