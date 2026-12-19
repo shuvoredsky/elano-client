@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -26,8 +27,9 @@ import { ApiError } from '@/lib/api/api-error-class';
 import { formatDateTime } from '@/lib/date';
 import { mapApiErrorToUserMessage } from '@/lib/errors';
 import { formatBDT, isZeroMoney } from '@/lib/money';
+import { useCustomerRealtime } from '@/lib/realtime/use-customer-realtime';
 import { downloadOrderInvoiceBlob, reinitiateOrderPayment } from '../api';
-import { useCancelOrder, useMyOrder } from '../hooks';
+import { orderKeys, useCancelOrder, useMyOrder } from '../hooks';
 import {
   canCompleteOnlinePayment,
   canCustomerCancelOrder,
@@ -45,8 +47,31 @@ const LazyOrderReturnsSection = dynamic(
 );
 
 export function OrderDetailClient({ orderId }: OrderDetailClientProps) {
+  const queryClient = useQueryClient();
   const query = useMyOrder(orderId);
   const cancelOrder = useCancelOrder(orderId);
+
+  // Lazy Socket.IO strictly scoped to /account/orders/[id] (Decision 7)
+  // Always refetch truth from server rather than trusting socket event payloads
+  useCustomerRealtime({
+    onOrderStatus: (event) => {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) });
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      if (event.summary) {
+        void import('@/lib/notify').then(({ notify }) =>
+          notify.info(event.summary!, { id: `diano:rt-order-${event.id}` })
+        );
+      }
+    },
+    onPaymentStatus: (event) => {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) });
+      if (event.summary) {
+        void import('@/lib/notify').then(({ notify }) =>
+          notify.info(event.summary!, { id: `diano:rt-pay-${event.id}` })
+        );
+      }
+    },
+  });
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');

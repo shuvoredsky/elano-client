@@ -6,6 +6,7 @@ import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useState } from 'react';
 import type { CategoryNodeDto } from '@/features/shell/types';
 import { ThemeToggle } from '@/components/common/theme-toggle';
+import { HeaderNotificationBell } from '@/features/notifications/components/header-notification-bell';
 import { useCart } from '@/features/cart/hooks';
 import { useWishlist } from '@/features/wishlist/hooks';
 import { UI_STRINGS } from '@/lib/i18n/strings';
@@ -107,6 +108,8 @@ export function HeaderActions() {
       )}
 
       <ThemeToggle />
+
+      <HeaderNotificationBell />
 
       <Link
         href={authStatus === 'authenticated' ? '/account' : '/login'}

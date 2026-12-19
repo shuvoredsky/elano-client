@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Heart, LogOut, MapPin, Package, Shield, User } from 'lucide-react';
+import { Bell, Heart, LogOut, MapPin, Package, Shield, User } from 'lucide-react';
 import { Container } from '@/components/common/container';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLogout, useSession } from '@/features/auth/hooks';
@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 const ACCOUNT_NAV_ITEMS = [
   { href: '/account', label: 'Profile', icon: User, exact: true },
   { href: '/account/orders', label: 'Orders', icon: Package, exact: false },
+  { href: '/account/notifications', label: 'Notifications', icon: Bell, exact: false },
   { href: '/account/addresses', label: 'Addresses', icon: MapPin, exact: false },
   { href: '/account/security', label: 'Security', icon: Shield, exact: false },
   { href: '/wishlist', label: 'Wishlist', icon: Heart, exact: false },
