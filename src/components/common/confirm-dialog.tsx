@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,7 @@ export interface ConfirmDialogProps {
   pending?: boolean;
   /** Optional phrase the user must type before confirming (e.g. "DELETE"). */
   requireTypedPhrase?: string;
+  children?: ReactNode;
   onConfirm: () => Promise<void> | void;
 }
 
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   destructive = false,
   pending = false,
   requireTypedPhrase,
+  children,
   onConfirm,
 }: ConfirmDialogProps) {
   const [typed, setTyped] = useState('');
@@ -71,6 +73,8 @@ export function ConfirmDialog({
               />
             </div>
           ) : null}
+
+          {children}
 
           <div className="mt-6 flex justify-end gap-2.5">
             <Button

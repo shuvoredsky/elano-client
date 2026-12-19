@@ -188,3 +188,19 @@ export async function submitReturnRequest(
   }
   return parsed;
 }
+
+export async function reinitiateOrderPayment(orderId: string): Promise<{ gatewayUrl: string }> {
+  const envelope = await ordersJsonRequest('/payments/initiate', {
+    method: 'POST',
+    body: JSON.stringify({ orderId }),
+  });
+  const rec = envelope.data as { gatewayUrl?: unknown } | null;
+  const gatewayUrl = typeof rec?.gatewayUrl === 'string' ? rec.gatewayUrl.trim() : '';
+  if (!gatewayUrl.startsWith('https://')) {
+    throw new ApiError({
+      status: 502,
+      message: 'Payment gateway URL is unavailable. Please try again later.',
+    });
+  }
+  return { gatewayUrl };
+}
