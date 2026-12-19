@@ -4,28 +4,21 @@
 
 ---
 
-## 1. Critical Blocker: `POST /api/v1/orders` Always Returns `404 Checkout session not found`
-
-- **Endpoint:** `POST /api/v1/orders`
-- **Request:** `{ "checkoutSessionId": "<sessionId returned by POST /checkout/sessions>", "guestSecretToken": "<injected by BFF>" }` with `Idempotency-Key` header.
-- **Actual Response:** `404 Not Found` — `{ "success": false, "statusCode": 404, "message": "Checkout session not found" }`.
-- **Expected Behavior:** `201 Created` (new order) or `200 OK` (idempotent replay) when `checkoutSessionId` matches the `sessionId` returned by `POST /api/v1/checkout/sessions`.
-- **Root Cause (File:Line Evidence):**
-  - `src/modules/checkout/checkout.service.ts:60-61` (`formatSessionSummary`): returns ONLY `sessionId: session.sessionId` (32-char random hex) and never exposes `session.id` (Prisma CUID).
-  - `src/modules/orders/orders.repository.ts:350-352`: queries `prisma.checkoutSession.findUnique({ where: { id: input.checkoutSessionId } })` (Prisma CUID primary key) instead of `sessionId`.
-- **Suggested Fix:**
-  ```ts
-  const session = await prisma.checkoutSession.findFirst({
-    where: {
-      OR: [{ id: input.checkoutSessionId }, { sessionId: input.checkoutSessionId }],
-    },
-  });
-  ```
-- **Verification After Fix:** Run `E2E_ORDERS_ENABLED=1 npm run test:e2e` in `diano-client` to execute all gated order, idempotency, invoice PDF, cancel, tracking, and SSLCOMMERZ sandbox E2E specs live.
+## 1. RESOLVED (2026-12-19): `POST /api/v1/orders` Session Lookup
+- Patched in `diano-server/src/modules/orders/orders.repository.ts:350,452` to match `{ OR: [{ id }, { sessionId }] }`.
+- Live COD order creation, idempotency replay (`201 -> 200`), order history/detail, `%PDF` invoice, `ConfirmDialog` cancel, and valid `/track-order` are now **VERIFIED LIVE**.
 
 ---
 
-## 2. Non-Blocking Contract Differences & Backend Feature Gaps
+## 2. NEW Blocker Discovered in Task 10b: `POST /api/v1/payments/initiate` Returns `409` on Fresh SSLCOMMERZ Orders
+- **Endpoint:** `POST /api/v1/payments/initiate` (`{ "orderId": "<new SSLCOMMERZ orderId>" }`)
+- **Actual Response:** `409 Conflict` — `"A payment attempt is already active for this order. Please complete or cancel it before retrying."`
+- **Root Cause:** `POST /api/v1/orders` (`orders.repository.ts:532`) pre-creates a placeholder `Payment` row in `PENDING` status inside the order transaction. Immediately afterward, when the storefront calls `POST /api/v1/payments/initiate`, `payments.service.ts` detects that existing `PENDING` payment row and rejects initiation with `409`.
+- **Suggested Fix (in `diano-server`):** Either do NOT pre-create an uninitiated `Payment` row during `POST /orders` for `SSLCOMMERZ`, or have `payments.service.ts` only treat `PENDING`/`PROCESSING` payments that already have a `transactionId` / `gatewayUrl` (or reuse the uninitiated placeholder row) as an active attempt.
+
+---
+
+## 3. Non-Blocking Contract Differences & Backend Feature Gaps
 
 | Area | Current Backend Behavior | Impact / Suggested Enhancement |
 | :--- | :--- | :--- |

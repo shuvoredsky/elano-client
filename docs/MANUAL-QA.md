@@ -2,9 +2,9 @@
 
 Items that automated Playwright E2E cannot safely or fully cover without manual/external interaction:
 
-## 1. Pre-Launch Backend Fix Verification (Critical)
-- [ ] Patch `diano-server/src/modules/orders/orders.repository.ts:350` so `POST /api/v1/orders` looks up `CheckoutSession` by `{ OR: [{ id: input.checkoutSessionId }, { sessionId: input.checkoutSessionId }] }`.
-- [ ] Run `E2E_ORDERS_ENABLED=1 npm run test:e2e` against local `diano-server` + `next start` and confirm all 8/8 specs pass (0 skipped).
+## 1. Pre-Launch Backend Fix Verification
+- [x] `diano-server` `POST /api/v1/orders` session lookup patched — live COD order, idempotency (`201 -> 200`), `/account/orders` list/detail/timeline, `%PDF` invoice download, `ConfirmDialog` cancel, and valid `/track-order` **verified live** in Task 10b.
+- [ ] Fix `diano-server` `POST /api/v1/payments/initiate` `409` on fresh `SSLCOMMERZ` orders (see `docs/reports/10-server-findings.md` §2) so online payment initiation can be verified live.
 
 ## 2. SSLCOMMERZ Sandbox Payment End-to-End
 - [ ] Confirm `SSLCOMMERZ_IS_LIVE=false` in `diano-server/.env` and verify the Store ID is a sandbox merchant account.

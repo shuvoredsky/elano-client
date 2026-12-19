@@ -14,7 +14,8 @@
 
 ## 2. Backend Gaps Consolidated for `diano-server` Owner
 See `docs/reports/10-server-findings.md` for full evidence.
-- **P0 (Blocker):** `POST /api/v1/orders` returns `404` because `orders.repository.ts:350` queries `where: { id }` instead of matching `sessionId`.
+- **Resolved (Task 10b):** `POST /api/v1/orders` session lookup patched; COD order, idempotency, order history/detail/timeline, `%PDF` invoice, cancel, and valid `/track-order` are now verified live.
+- **P0 (Blocker for SSLCOMMERZ):** `POST /api/v1/payments/initiate` returns `409` on fresh SSLCOMMERZ orders because `POST /orders` pre-creates a `PENDING` payment row.
 - **P1:** Migrate remaining local `/uploads/...` media paths in seed/settings to absolute Cloudinary HTTPS URLs.
 - **P2:** Optional `GET /api/v1/notifications/unread-count`, `status` filter on customer `GET /api/v1/orders`, `POST /api/v1/auth/resend-verification`, and BD districts endpoint.
 
