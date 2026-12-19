@@ -1,10 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SafeImage } from '@/components/common/safe-image';
 import type { ProductImageDto } from '@/features/catalog/types';
 import { cn } from '@/lib/utils';
+
+const PdpMagnifierLens = dynamic(
+  () => import('./pdp-magnifier-lens').then((m) => m.PdpMagnifierLens),
+  { ssr: false }
+);
 
 export interface ProductGalleryProps {
   images: ProductImageDto[];
@@ -17,10 +23,37 @@ export function ProductGallery({
   productName,
   selectedVariantId,
 }: ProductGalleryProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const lastPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const [magnifierArmed, setMagnifierArmed] = useState(false);
+
   const [selection, setSelection] = useState<{
     variantId: string | null;
     index: number;
   }>({ variantId: selectedVariantId, index: 0 });
+
+  const handleStagePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
+      return;
+    }
+    lastPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+    if (!magnifierArmed) {
+      setMagnifierArmed(true);
+    }
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    lastPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+  };
+
+  const handleStagePointerLeave = () => {
+    lastPointerRef.current = null;
+  };
 
   const variantImageIndex =
     selectedVariantId && images.length > 1
@@ -51,7 +84,11 @@ export function ProductGallery({
     const only = images[0]!;
     return (
       <div
+        ref={stageRef}
         data-pdp-gallery-stage
+        onPointerEnter={handleStagePointerEnter}
+        onPointerMove={handleStagePointerMove}
+        onPointerLeave={handleStagePointerLeave}
         className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-surface lg:aspect-auto lg:h-[var(--pdp-gallery-max-h)]"
       >
         <SafeImage
@@ -62,6 +99,14 @@ export function ProductGallery({
           sizes="(max-width: 1024px) 100vw, 52vw"
           className="object-contain object-center"
         />
+        {magnifierArmed ? (
+          <PdpMagnifierLens
+            stageRef={stageRef}
+            lastPointerRef={lastPointerRef}
+            imageUrl={only.url}
+            zoomUrl={only.zoomUrl}
+          />
+        ) : null}
       </div>
     );
   }
@@ -116,7 +161,11 @@ export function ProductGallery({
       </div>
 
       <div
+        ref={stageRef}
         data-pdp-gallery-stage
+        onPointerEnter={handleStagePointerEnter}
+        onPointerMove={handleStagePointerMove}
+        onPointerLeave={handleStagePointerLeave}
         className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-surface lg:flex lg:h-full lg:items-center lg:justify-center"
       >
         <div className="relative aspect-[3/4] w-full lg:aspect-auto lg:h-full lg:w-full">
@@ -130,11 +179,20 @@ export function ProductGallery({
           />
         </div>
 
+        {magnifierArmed ? (
+          <PdpMagnifierLens
+            stageRef={stageRef}
+            lastPointerRef={lastPointerRef}
+            imageUrl={activeImage.url}
+            zoomUrl={activeImage.zoomUrl}
+          />
+        ) : null}
+
         <button
           type="button"
           onClick={() => setActiveIndex((prev) => (prev - 1 + images.length) % images.length)}
           aria-label="Previous image"
-          className="absolute top-1/2 left-3 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
+          className="absolute top-1/2 left-3 z-20 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         </button>
@@ -142,7 +200,7 @@ export function ProductGallery({
           type="button"
           onClick={() => setActiveIndex((prev) => (prev + 1) % images.length)}
           aria-label="Next image"
-          className="absolute top-1/2 right-3 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
+          className="absolute top-1/2 right-3 z-20 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
         >
           <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         </button>
