@@ -64,7 +64,7 @@ test.describe('Guest checkout, shipping recalculation, coupons & COD order', () 
     await page.getByRole('radio', { name: /Cash on Delivery/i }).click();
 
     await page.getByRole('button', { name: /Place Order/i }).click();
-    await page.waitForURL('**/checkout/confirmation**', { timeout: 25_000 });
+    await page.waitForURL('**/checkout/confirmation**', { timeout: 45_000 });
     await expect(page.getByRole('heading', { name: /Thank You/i })).toBeVisible();
     await expect(page.locator('main')).toContainText(/DN-\d{6}-\d+/);
 

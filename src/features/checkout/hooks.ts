@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { clearCartRequest } from '@/features/cart/api';
 import { cartKeys } from '@/features/cart/hooks';
 import { EMPTY_CART } from '@/features/cart/schemas';
 import {
@@ -118,9 +119,11 @@ export function usePlaceOrder() {
     meta: { silent: true },
     mutationFn: placeOrderRequest,
     onSuccess: () => {
-      // Clear cart cache ONLY after server confirms order creation
+      // Clear client cache and server cart ONLY after server confirms order creation
       queryClient.setQueryData(cartKeys.detail(), EMPTY_CART);
-      void queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      void clearCartRequest().finally(() => {
+        void queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      });
     },
   });
 }

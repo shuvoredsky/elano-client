@@ -295,27 +295,35 @@ export function CheckoutPageClient() {
     const idempotencyKey = idempotencyRef.current.getKey(fingerprint);
 
     try {
-      // 1. Persist latest checkout steps onto the active session
-      await updateCheckoutCustomerInfo(session.sessionId, {
-        name: values.name,
-        phone: values.phone,
-        email: values.email || undefined,
-        consentForRecovery: values.consentForRecovery,
-      });
-      await updateCheckoutShippingInfo(session.sessionId, {
-        address: values.address,
-        district: values.district,
-        area: values.area,
-      });
-      const afterDelivery = await updateCheckoutDeliveryMethod(
-        session.sessionId,
-        values.deliveryMethodCode
-      );
-      const afterPayment = await updateCheckoutPaymentMethod(
-        session.sessionId,
-        values.paymentProvider
-      );
-      setSession(afterPayment ?? afterDelivery);
+      // 1. Persist latest checkout steps onto the active session (parallelize independent steps & skip unchanged ones)
+      await Promise.all([
+        updateCheckoutCustomerInfo(session.sessionId, {
+          name: values.name,
+          phone: values.phone,
+          email: values.email || undefined,
+          consentForRecovery: values.consentForRecovery,
+        }),
+        updateCheckoutShippingInfo(session.sessionId, {
+          address: values.address,
+          district: values.district,
+          area: values.area,
+        }),
+      ]);
+
+      let latestSession = session;
+      if (session.deliveryMethod?.code !== values.deliveryMethodCode) {
+        latestSession = await updateCheckoutDeliveryMethod(
+          session.sessionId,
+          values.deliveryMethodCode
+        );
+      }
+      if (latestSession.paymentMethod.selected !== values.paymentProvider) {
+        latestSession = await updateCheckoutPaymentMethod(
+          session.sessionId,
+          values.paymentProvider
+        );
+      }
+      setSession(latestSession);
 
       // 2. Place order with stable Idempotency-Key
       const order = await placeOrder.mutateAsync({
