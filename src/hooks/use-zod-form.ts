@@ -9,8 +9,11 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { extractFieldErrors, mapApiErrorToUserMessage } from '@/lib/errors';
+
+// Disable Zod v4 JIT (`new Function`) so strict CSP without 'unsafe-eval' triggers zero violations
+z.config({ jitless: true });
 
 export interface UseZodFormReturn<TValues extends FieldValues> extends UseFormReturn<TValues> {
   formError: string | null;

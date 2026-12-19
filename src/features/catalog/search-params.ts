@@ -1,4 +1,7 @@
 import { z } from 'zod';
+
+// Disable Zod v4 JIT (`new Function`) for strict CSP compliance (zero 'unsafe-eval' violations)
+z.config({ jitless: true });
 import type { CategoryNodeDto } from '@/features/shell/types';
 import { compareMoneyStrings } from '@/lib/money';
 import { CATALOG_SORT_OPTIONS, type CatalogFilterState } from './types';

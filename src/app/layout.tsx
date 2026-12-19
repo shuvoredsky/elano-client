@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
       className={`${cormorantGaramond.variable} ${plusJakartaSans.variable} ${hindSiliguri.variable}`}
     >
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+      <body className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased">
         <ThemeProvider>
           <Providers>
             <SessionBootstrap />

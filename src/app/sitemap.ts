@@ -4,7 +4,7 @@ import type { CategoryNodeDto } from '@/features/shell/types';
 import { serverFetch } from '@/lib/api/server-fetch';
 import { getPublicConfig } from '@/lib/config';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 function flattenCategoryHrefs(nodes: CategoryNodeDto[], acc: string[] = []): string[] {
   for (const node of nodes) {
