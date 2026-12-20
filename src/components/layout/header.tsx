@@ -43,10 +43,10 @@ export function Header({ siteConfig, announcements, categories }: HeaderProps) {
                 <SafeImage
                   src={siteConfig.logo}
                   alt={siteConfig.storeName}
-                  width={120}
-                  height={32}
+                  width={200}
+                  height={56}
                   priority
-                  className="h-7 w-auto object-contain"
+                  className="h-11 w-auto max-w-[150px] object-contain sm:h-14 sm:max-w-[200px]"
                   fallbackText={siteConfig.storeName}
                   fallbackClassName="bg-transparent text-xl font-serif tracking-[0.14em] text-foreground"
                 />
